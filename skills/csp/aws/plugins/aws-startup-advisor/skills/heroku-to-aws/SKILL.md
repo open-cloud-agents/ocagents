@@ -6,11 +6,20 @@ description: "Migrate workloads from Heroku to AWS. Triggers on: migrate from He
 # Heroku-to-AWS Migration Skill
 
 The skill base directory is given in the "Base directory for this skill: X" line the
-harness emits at load time. Call it `<SKILL_BASE>`. The report validator lives at
-`<SKILL_BASE>/scripts/validate-heroku-migration-report.py` — resolve it relative to
-`<SKILL_BASE>`, never assume a plugin-root `scripts/` directory, since a standalone
-`npx skills add --skill heroku-to-aws` install carries only this skill's own
-directory tree, not the plugin's top-level `scripts/`.
+harness emits at load time. Call it `<SKILL_BASE>`. The plugin install root — two
+directories above `<SKILL_BASE>` — is `$PLUGIN_ROOT`.
+
+Report validation is a **two-command gate**. The shared validator
+`$PLUGIN_ROOT/scripts/validate-migration-report.py --profile heroku` carries the
+structure and content standard every migration report in this plugin meets; the
+heroku add-on `<SKILL_BASE>/scripts/validate-heroku-migration-report.py` carries the
+heroku-only rules. Both must print `REPORT_OK` and exit 0; either `REPORT_FAIL`
+blocks, and a validator that does not run is not a pass. A skill-only install
+(`npx skills add --skill heroku-to-aws`) carries this skill's tree but not the
+plugin's top-level `scripts/`; without `$PLUGIN_ROOT/scripts/validate-migration-report.py`
+Generate and the Decision gate cannot complete — fail closed, exactly as for a
+missing `python3`. The gamma package maps the shared validator into
+`<SKILL_BASE>/scripts/` so that build is self-contained.
 
 ## Optional usage telemetry
 
@@ -31,7 +40,7 @@ requires it; unavailable or declined telemetry never blocks this skill.
 - **Flat resource model**: Heroku resources are organized per-app without dependency graphs or clustering. No topological sorting, typed edges, or cluster formation logic. Resources are processed as a flat list in input order. The one derived grouping, `shared_data_stores.cohorts` (apps attached to the same Postgres/Redis/Kafka add-on), is a reporting label written beside the flat list — it carries no ordering or edges and never changes how resources are processed.
 - **Deterministic mappings**: Core services use fixed lookup tables (Dyno Type Table, Postgres Plan Table, Redis Plan Table, Kafka Plan Table). Common add-ons use the Fast-Path Table. Unknown add-ons hit the specialist gate.
 - **DMS has Heroku constraints**: AWS DMS cannot perform continuous replication (CDC) with Heroku Postgres because Heroku does not grant the REPLICATION role. DMS is for one-time bulk migration with a cutover window only. The skill must surface this constraint when DMS is selected.
-- **What-if after Estimate**: After costs are computed, SAs can enter an optional what-if workshop sidebar (`references/phases/workshop/workshop.md`) to change region, HA, compute target, or CPU architecture (x86 vs Graviton), refresh Design + Estimate, and compare up to 5 priced scenarios — without re-running Discover. Rates are cache-based (us-east-1 anchor; regional deltas are noted qualitatively). Workshop arch defaults to **x86_64** here (EB tables historically x86-first).
+- **What-if after Estimate**: After costs are computed, SAs can enter an optional what-if workshop sidebar (`references/phases/workshop/workshop.md`) to change region, HA, compute target, or CPU architecture (x86 vs Graviton), refresh Design + Estimate, and compare up to 5 priced scenarios — without re-running Discover. Rates are the us-east-1 cache × the family and line factors when the Region is listed (`pricing-mode.md` Step 0c); an unlisted Region stays on us-east-1 rates with the mismatch stated. Workshop arch defaults to **x86_64** here (EB tables historically x86-first).
 
 ---
 
@@ -63,6 +72,7 @@ its prose as before.
 Each phase loads reference files on demand. To keep per-turn context manageable and prevent instruction-following degradation:
 
 - **Budget:** Each phase should load no more than ~800 lines of instructions (excluding user artifacts like JSON profiles and MCP tool results).
+  `references/phase-load-manifest.json` lists the instruction files each phase route loads unconditionally, and `mise run lint:phase-load-budget` measures them against the ~800-line budget on every CI run (warn-only).
 - **Conditional loading:** Reference files with trigger conditions MUST NOT be loaded unless the condition is met. Do not speculatively load files.
 - **No duplication:** Mapping tables, pricing data, and shared warnings exist in one canonical file. Other files reference them; they do not copy them inline.
 - **Progressive depth:** Phase orchestrators (`design.md`, `generate.md`) contain short routing logic that points to detailed sub-files. Load the sub-file only when its path is selected.
@@ -75,19 +85,11 @@ When adding new reference files, verify the phase's total loaded instructions re
 
 ## AI handoff
 
-Heroku Discover does not design a Bedrock target. When the workspace has application source and the sibling skill `<SKILL_BASE>/../bedrock-migration-assessment/` is installed, Discover follows its application-code scan and, if that scan finds an AI provider, writes `$MIGRATION_DIR/ai-workload-profile.json` plus `ai-track.json` with status `deferred_shared_ai_engine`. When that skill is not installed, Discover skips the AI scan, tells the user so once, and the migration continues without an AI handoff. This skill does not vendor `openai-on-bedrock.md` and does not read it.
+Heroku Discover does not design a Bedrock target. When the workspace has application source and the sibling skill `<SKILL_BASE>/../bedrock-migration-assessment/` is installed, Discover follows its application-code scan and, if that scan finds an AI provider, writes the provider-neutral `$MIGRATION_DIR/ai-workload-profile.json`. When `<SKILL_BASE>/../bedrock-migration-assessment/SKILL.md` does not exist, Discover skips the AI scan, tells the user once that it is not installed, and the migration continues without an AI track. This skill does not vendor `openai-on-bedrock.md` and does not read it.
 
-Before loading Clarify, every time you are about to (the turn that emits `HANDOFF_OK | phase=discover` and every later resume at Clarify), do this in order:
+The AI Clarify, Design, Estimate, and Generate run in bedrock-migration-assessment in combined mode, through `references/shared/ai-handoff.md` and `<SKILL_BASE>/scripts/bma-handoff.py`, so their instructions never share this skill's per-phase budget. Every provider the profile names goes there: OpenAI, Anthropic, Google Gemini or Vertex AI, and OpenRouter or another gateway. Clarify starts the handoff after its infrastructure questions and passes the region, compliance, and Activate credits answers, so the assessment does not ask them again. Design, Estimate, and Generate each run the matching assessment phase after their own work and copy its artifact here (`aws-design-ai.json`, `estimation-ai.json`, `generation-ai.json` and `ai-migration/`), and the report composes the AI results into this skill's own report. Without the assessment, or when the user chooses the infrastructure only, the AI workloads are deferred and the infrastructure migration continues.
 
-1. If `$MIGRATION_DIR/ai-workload-profile.json` does not exist, or `<SKILL_BASE>/../bedrock-migration-assessment/SKILL.md` does not exist, delete `$MIGRATION_DIR/ai-handoff.json` if it is there and load Clarify.
-2. Read `$MIGRATION_DIR/ai-handoff.json` if it exists. Compare its `profile_digest` with the SHA-256 of the profile file's bytes (`sha256:<hex>`):
-   - Same digest and `status` is `assessment_completed` or `skipped`: load Clarify.
-   - Same digest and `status` is `in_progress`: the assessment did not finish. Ask the user to resume it or skip it for now. To resume, load `<SKILL_BASE>/../bedrock-migration-assessment/SKILL.md` and give it `.migration/<assessment_dir>` as the run to resume (its Step 0 resumes it). To skip, set `status` to `skipped`.
-   - No file, or a different digest: go to step 3.
-3. Pause infrastructure. Load `<SKILL_BASE>/../bedrock-migration-assessment/SKILL.md` and run it on the profile route with the absolute path of `$MIGRATION_DIR/ai-workload-profile.json`. It copies the profile into its own `.migration/bma-[MMDD-HHMM]/` directory, then runs Clarify, Design and Estimate and stops. When it asks whether to generate the migration artifacts, answer no: this handoff ends at the Estimate summary. As soon as that directory exists, write `$MIGRATION_DIR/ai-handoff.json`: `{"profile_digest": "sha256:<hex>", "assessment_dir": "bma-[MMDD-HHMM]", "status": "in_progress"}`. Leave `status` as `in_progress` through Clarify, Design and Estimate: Design alone does not finish the assessment. When its Estimate summary has been shown, set `status` to `assessment_completed`. A session interrupted during Estimate resumes through the `in_progress` branch above.
-4. Return here and load Clarify with this skill's own `$MIGRATION_DIR`, never the `bma-` directory. A `bma-` directory under `.migration/` is not an infrastructure run: the single-run check does not count it and Resume latest never selects it (`INTERPRETER.md` § State discipline).
-
-Do not copy `aws-design-ai.json` into this skill's design, estimate, or Terraform, and do not invent a model, a price, an adapter, or AI Terraform here.
+A `bma-` directory under `.migration/` is the assessment's run, not an infrastructure run: the single-run check does not count it and Resume latest never selects it (`INTERPRETER.md` § State discipline). Do not design a Bedrock model, a price, an adapter, or AI Terraform in this skill's own artifacts; the AI design lives only in the copied assessment files.
 
 ## Execution
 
@@ -127,9 +129,10 @@ uvx --version 2>/dev/null || echo "UVX_MISSING"
   **Do not hard-stop** an infrastructure migration for missing `uv`.
 - If both are present: proceed without nagging.
 - Soft-warn once if `python3` is missing (Heroku report validation at Generate
-  uses `<SKILL_BASE>/scripts/validate-heroku-migration-report.py`). Earlier phases
+  runs `$PLUGIN_ROOT/scripts/validate-migration-report.py --profile heroku` and
+  `<SKILL_BASE>/scripts/validate-heroku-migration-report.py`). Earlier phases
   (Discover → Estimate) may continue after the warning, but **Generate does not
-  complete until the report validator runs successfully** — install `python3`
+  complete until both report validators run successfully** — install `python3`
   before Generate. This matches `generate.md`'s Finish-Generate step and its
   `report-validation-status.json` postcondition: absent or `not_run` validation is a
   blocking `GATE_FAIL`, not a pass. Never report an unvalidated report as passing.
@@ -222,6 +225,7 @@ heroku-to-aws/
 │   │
 │   └── shared/                                 # heroku-to-aws's own shared references
 │           ├── README.md                       # what lives here + pointers to plugin-neutral shared data
+│           ├── ai-handoff.md                   # when each phase runs the AI track in bedrock-migration-assessment
 │           ├── application-source-contract.schema.json # future source-review request/findings contract
 │           ├── application-source-contract.md  # contract semantics + retained-field purpose review
 │           ├── heroku-pricing-cache.md          # Heroku plan pricing (source-side baseline)
@@ -240,6 +244,9 @@ heroku-to-aws/
 │
 ├── knowledge/discover/                        # discover lookup DATA (referenced by discover-assemble.md)
 │   └── heroku-stack-support.json               # Heroku stack name → support status / EOL date
+│
+└── scripts/
+    └── bma-handoff.py                          # probe, route, convert, host-answers, accept for the AI handoff
 ```
 
 | Condition                                                | Action                                                                                                                                                                                 |

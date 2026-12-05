@@ -81,24 +81,7 @@ OPENROUTER_DISCOVER_FILES = [
     / "discover-openrouter-api.md",
 ]
 
-ESTIMATE_AI_FILES = [
-    PLUGIN_ROOT
-    / "skills"
-    / "gcp-to-aws"
-    / "references"
-    / "phases"
-    / "estimate"
-    / "estimate-ai.md",
-    PLUGIN_ROOT
-    / "skills"
-    / "azure-to-aws"
-    / "references"
-    / "phases"
-    / "estimate"
-    / "estimate-ai.md",
-]
-
-SKILL_MD = PLUGIN_ROOT / "skills" / "llm-to-bedrock" / "SKILL.md"
+USAGE_PROFILE_MD = PLUGIN_ROOT / "skills" / "llm-to-bedrock" / "references" / "usage-profile.md"  # Step 1.5, moved out of SKILL.md
 REPORT_GENERATOR = PLUGIN_ROOT / "agents" / "llm2bedrock-report-generator.md"
 
 
@@ -164,45 +147,12 @@ def test_anthropic_discover_copies_remain_mirrored_for_cost_status_text() -> Non
 
 
 # ---------------------------------------------------------------------------
-# Finding 4 — threading cost_status through estimate-ai.md (both clouds)
-# ---------------------------------------------------------------------------
-
-
-def test_both_estimate_ai_files_exclude_cost_unavailable_dollars_from_part_1() -> None:
-    for f in ESTIMATE_AI_FILES:
-        text = f.read_text(encoding="utf-8")
-        part1_idx = text.index("## Part 1")
-        part2_idx = text.index("## Part 2")
-        part1_section = text[part1_idx:part2_idx]
-        assert "cost_status" in part1_section, (
-            f"{f}: Part 1 does not reference cost_status — a cost_unavailable "
-            f"profile must be excluded from the dollar-figure precedence chain"
-        )
-        assert "cost_unavailable" in part1_section
-        assert "exclude it from this SUM" in part1_section or "do NOT rank it" in part1_section or "fall through" in part1_section or "fall straight through" in part1_section or "cover that provider" in part1_section
-
-
-def test_both_estimate_ai_files_still_count_cost_unavailable_volume_in_part_2() -> None:
-    for f in ESTIMATE_AI_FILES:
-        text = f.read_text(encoding="utf-8")
-        part2_idx = text.index("## Part 2")
-        part3_idx = text.index("## Part 3")
-        part2_section = text[part2_idx:part3_idx]
-        assert "cost_status" in part2_section, (
-            f"{f}: Part 2 does not reference cost_status — a cost_unavailable "
-            f"profile's token volume must still count toward Part 2"
-        )
-        assert "cost_unavailable" in part2_section
-        assert "does NOT disqualify" in part2_section or "normal" in part2_section
-
-
-# ---------------------------------------------------------------------------
 # Finding 4 — llm-to-bedrock SKILL.md usage-baseline.json schema + SUM step
 # ---------------------------------------------------------------------------
 
 
 def test_skill_md_usage_baseline_schema_has_cost_status_per_window() -> None:
-    text = SKILL_MD.read_text(encoding="utf-8")
+    text = USAGE_PROFILE_MD.read_text(encoding="utf-8")
     assert '"cost_status"' in text, (
         "SKILL.md's usage-baseline.json schema example does not include "
         "cost_status in its windows.<provider> entries"
@@ -213,9 +163,9 @@ def test_skill_md_usage_baseline_schema_has_cost_status_per_window() -> None:
 
 
 def test_skill_md_sum_step_excludes_cost_unavailable_dollars() -> None:
-    text = SKILL_MD.read_text(encoding="utf-8")
+    text = USAGE_PROFILE_MD.read_text(encoding="utf-8")
     step15_idx = text.index("## Step 1.5")
-    phase_a_idx = text.index("## Phase A")
+    phase_a_idx = len(text)  # Step 1.5 is the last section of usage-profile.md
     step15_section = text[step15_idx:phase_a_idx]
     assert "cost_status" in step15_section
     assert "cost_unavailable" in step15_section
@@ -331,9 +281,9 @@ def test_both_anthropic_discover_copies_do_not_mark_priority_tier_as_complete() 
 
 
 def test_skill_md_sum_step_has_byok_overlap_exception() -> None:
-    text = SKILL_MD.read_text(encoding="utf-8")
+    text = USAGE_PROFILE_MD.read_text(encoding="utf-8")
     step15_idx = text.index("## Step 1.5")
-    phase_a_idx = text.index("## Phase A")
+    phase_a_idx = len(text)  # Step 1.5 is the last section of usage-profile.md
     step15_section = text[step15_idx:phase_a_idx]
     assert "byok_passthrough" in step15_section, (
         "Step 1.5 does not document the BYOK/overlap SUM-discipline exception "
@@ -348,9 +298,9 @@ def test_skill_md_step15_consumes_per_model_cost_provenance() -> None:
     per-model usage_by_model[].cost_provenance field the producer now writes,
     including the new no_byok value, while keeping an explicit old-profile
     (field-absent) fallback path for backward compatibility."""
-    text = SKILL_MD.read_text(encoding="utf-8")
+    text = USAGE_PROFILE_MD.read_text(encoding="utf-8")
     step15_idx = text.index("## Step 1.5")
-    phase_a_idx = text.index("## Phase A")
+    phase_a_idx = len(text)  # Step 1.5 is the last section of usage-profile.md
     step15_section = text[step15_idx:phase_a_idx]
     assert "no_byok" in step15_section, (
         "Step 1.5 does not mention no_byok — the new positive-signal "

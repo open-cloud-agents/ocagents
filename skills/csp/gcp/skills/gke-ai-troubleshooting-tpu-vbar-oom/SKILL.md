@@ -9,8 +9,9 @@ description: >-
   collection conflicts on GKE TPU v6e nodes. Don't use for general non-TPU container
   OOM troubleshooting or standard GKE node lifecycle operations.
 metadata:
-  version: "1.0.1"
-  category: CloudObservabilityAndMonitoring
+  version: "1.0.3"
+  publisher: google
+  category: Containers
 ---
 
 # TPU Connection Failure and VBAR OOM Troubleshooting

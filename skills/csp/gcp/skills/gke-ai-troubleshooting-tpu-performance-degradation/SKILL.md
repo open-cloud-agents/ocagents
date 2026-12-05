@@ -15,8 +15,9 @@ description: >-
   pod eviction/interruption restarts (use
   gke-ai-troubleshooting-jobset-interruption).
 metadata:
-  version: "1.0.1"
-  category: AiAndMachineLearning
+  version: "1.0.3"
+  publisher: google
+  category: Containers
 ---
 
 # Troubleshoot GKE TPU performance degradation with ML Diagnostics Workload Monitoring

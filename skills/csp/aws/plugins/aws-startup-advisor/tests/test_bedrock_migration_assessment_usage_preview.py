@@ -211,7 +211,7 @@ def test_merge_keeps_the_verbatim_model_string(tmp_path) -> None:
     assert raws[ft.lower()] == ft and raws["gpt-4o"] == "gpt-4o"
     assert sum(o["normalized_model"] == ft.lower() for o in openai["model_observations"]) == 1
     summary = next(s for s in PREVIEW.validator.validate_profile(merged)["ai_sources"] if s["source_service"] == "openai_api")
-    assert {"model": ft.lower(), "raw_model": ft, "high_confidence": True} in summary["models"]
+    assert {"model": ft.lower(), "raw_model": ft, "high_confidence": True, "via_gateways": []} in summary["models"]
 
 def _caps(**on) -> dict:
     keys = ("text_generation", "streaming", "function_calling", "vision", "embeddings", "batch_processing", "speech_to_text", "text_to_speech", "image_generation")
@@ -256,8 +256,10 @@ def test_discover_and_clarify_wiring() -> None:
         assert rule in step0, rule
     assert "Treat as skipped: exit with no usage profile" not in READER
     assert "start at Step 1 intake, then Step 2. The next capture replaces these files." in READER
-    bedrock = (BMA.parent / "llm-to-bedrock/SKILL.md").read_text(encoding="utf-8")
-    assert "bedrock-migration-assessment's OpenAI usage profile" in bedrock
+    bedrock = " ".join((BMA.parent / "llm-to-bedrock/references/usage-profile.md").read_text(encoding="utf-8").split())
+    # llm-to-bedrock reads only this skill's usage profiles, and every one of them writes cost_status.
+    assert "written by every bedrock-migration-assessment usage profile" in bedrock
+    assert "Every bedrock-migration-assessment usage profile writes this field, the OpenRouter one included" in bedrock
     assert "subtract it from the baseline row's `input_tokens` and copy it to" in bedrock
     assert "`cache_write_unsplit`" in bedrock
     assert "\"Not available (the cost request failed)\"" in CONTROLLER
