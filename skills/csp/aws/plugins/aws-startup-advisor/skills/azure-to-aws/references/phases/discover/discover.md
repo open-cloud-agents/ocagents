@@ -140,17 +140,24 @@ same turn; their existing consent gates remain the authorization boundary.
 3. Select the newest candidate using `discover-rdfa.md`'s normalized timestamp rule, or
    the newly user-confirmed source. Compute a deterministic SHA-256 fingerprint from the
    selected source (ZIP bytes; for a directory, sorted relative paths plus file bytes).
-4. Compare `{source_path, source_type, fingerprint}` with
+4. Compare `{source_path, source_type, fingerprint, projection_version}` with
    `$MIGRATION_DIR/rdfa-cache/manifest.json`. Reuse prepared files only on an exact match.
+   The current `projection_version` is `2` (metric rows keep `MetricTimeGrain` and
+   `MetricCount`). A manifest with no `projection_version` or a lower one was prepared
+   under an older field list, so rebuild it even when the source is unchanged.
    A confirmed replacement invalidates and rebuilds the derived cache. The source path
    remains the external directory/ZIP; generated files are never source candidates.
 5. In this MAIN window, extract ZIPs (including nested subscription ZIPs), validate JSON,
    flatten each producer metrics object by concatenating its `Metrics` array, and project
-   large inputs. Write prepared files under `$MIGRATION_DIR/rdfa-cache/prepared/`. Before
+   large inputs. When projecting a metric row, keep exactly the fields named in
+   `discover-rdfa.md` Step 1 (`ID`, `Service`, `Metric`, `MetricPercentile`,
+   `MetricCount`, `MetricTimeGrain`, `MetricError`); dropping `MetricTimeGrain` or
+   `MetricCount` leaves every window unknown. Write prepared files under `$MIGRATION_DIR/rdfa-cache/prepared/`. Before
    preparation, create `$MIGRATION_DIR/rdfa-cache/preparation-result.json`; update it
    atomically with `selected_source`, `status` (`prepared`, `partial`, or `failed`), the
    count of valid reports, and schema-shaped `warnings[]`. Write the successful identity
-   manifest last, and only when at least one report was prepared. Use Python's standard
+   manifest last (including `projection_version`), and only when at least one report was
+   prepared. Use Python's standard
    `zipfile`/`json` libraries if needed; delete any temporary script after it runs. The
    dispatched RDfA fragment only reads these prepared files.
 6. The MAIN window owns every preparation failure because the RDfA fragment cannot
@@ -282,6 +289,16 @@ only maps prepared JSON.
    condition — running them any earlier (as a pre-dispatch action, before
    fragments/assembly) would see that file not yet exist on a fresh run.
 
+   **Usage readers when bedrock-migration-assessment is installed.** When
+   `ai-workload-profile.json` exists, its `summary.ai_source` is not `other`, and
+   `python3 "<AZURE_BASE>/scripts/bma-handoff.py" probe` exits 0 (`<AZURE_BASE>` as in
+   `references/shared/ai-handoff.md` § Paths), skip `discover-openai-api.md`,
+   `discover-openrouter-api.md`, and `discover-anthropic-api.md`: the assessment's own Discover
+   measures that usage during the AI handoff, with its own single consent prompt per provider,
+   and `accept` copies each usage profile into `$MIGRATION_DIR`. A resumed run whose
+   `openai-capture/`, `openrouter-capture/`, or `anthropic-capture/` manifest already exists
+   still follows that sub-file's resume rule below.
+
    ### OpenAI usage-API consent + capture
 
    Run `discover-openai-api.md` in full (Steps 0–4) when EITHER:
@@ -408,7 +425,8 @@ only maps prepared JSON.
    above therefore read "no Azure Cost Management billing signal exists in this run," which
    today is unconditionally true (there is no billing fragment to produce one) — phrased this
    way so the condition degrades gracefully and starts working automatically, with no further
-   edit needed, the day a billing fragment lands; it is not a blocking gap for this PR, since
+   edit needed, the day a billing fragment lands; it is not a blocking gap for the
+   current RDfA integration, since
    the OR's left-hand branches (profile/app-code signal) and the plain "user mentions it" branch
    already cover the common case.
 5. Output to user — build message from whichever artifacts exist:

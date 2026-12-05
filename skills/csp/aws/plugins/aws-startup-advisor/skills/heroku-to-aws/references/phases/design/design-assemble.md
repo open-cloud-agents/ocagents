@@ -10,6 +10,15 @@ _produces:
 
 # Design — Assemble and Validate aws-design.json
 
+> The machine contract for this file is `references/shared/schema-heroku-aws-design.json`.
+> The plugin's artifact validator reads it: `lint:artifacts` checks every committed
+> heroku fixture against it in CI, and the acceptance runner checks a finished run. Every
+> top-level key this fragment writes to `metadata`, `services[]`, `deferred[]`, `vpc_design` or
+> `eks_cluster` must be in that schema (those top-level objects are closed; nested objects
+> retain their current schema behavior; only `aws_config` is open because its keys are
+> service-specific). A new field goes into the schema in the same change, or the next
+> fixture or acceptance run fails on `SCHEMA_VIOLATION`.
+>
 > **Assembler unit.** Runs after the mapping fragments (`design-mapping.md`, and
 > `design-eks.md` when EKS is selected) have populated the in-memory design object.
 > It writes the final `aws-design.json`, runs the output route gates + completion
@@ -36,6 +45,8 @@ Handoff Gate below (this phase's `_postconditions`, re-read from disk).
 - If inventory had `heroku-redis` add-ons with recognized plans → `services[]` MUST contain ElastiCache entries.
 - If inventory had `heroku-kafka` add-ons with recognized plans → `services[]` MUST contain MSK entries.
 - If inventory had pipelines → `warnings[]` MUST contain pipeline detect-only warnings.
+- If any `space` entry has a non-empty `config.vpn_connections` → `warnings[]` MUST contain `private_space_vpn_not_designed`, naming each connection (3D.1).
+- If any app has `internal_routing: true` → its ALB entry or Elastic Beanstalk web entry MUST have `aws_config.scheme == "internal"`; if any `space` entry has a non-empty `config.trusted_ip_ranges` → every internet-facing ALB entry and Elastic Beanstalk web entry of that space's apps MUST carry `aws_config.trusted_ip_ranges` equal to it (3D.1).
 
 ---
 

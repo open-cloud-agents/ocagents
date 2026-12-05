@@ -35,9 +35,9 @@
         "plugins/aws-agents/skills/agents-pay/requirements.txt",
         "skills/specialized-skills/serverless-skills/processing-s3-uploads-with-step-functions/scripts/requirements.txt"
       ],
-      "last_synced_commit": "e62ada690e3adf340a4cccb3b20204721e4b54d2",
-      "last_synced_date": "2026-11-26T06:14:28Z",
-      "commit_message": "feat(aws-context): add opt-in Claude Code hooks and wait for approval before writes (#782)"
+      "last_synced_commit": "47fdb97647ceb24ee8fa4d98ad93f6fdd7e8b723",
+      "last_synced_date": "2026-12-05T07:43:15Z",
+      "commit_message": "docs(aws-startup-advisor): list gcp-to-aws phase-load figures one per line (#884)"
     },
     "azure": {
       "name": "Microsoft Azure",
@@ -83,9 +83,9 @@
         "skills/agent-platform-tuning/references/requirements.txt",
         "skills/cloud-trace-querying/scripts/requirements.txt"
       ],
-      "last_synced_commit": "c413c1fdc1714f2e4ae44a449b9744348197119c",
-      "last_synced_date": "2026-11-26T03:45:04Z",
-      "commit_message": "Add Google Home Developer plugin package."
+      "last_synced_commit": "751b947a5749b27eb3d2b8bcd1aa4bdb6fa0f426",
+      "last_synced_date": "2026-12-05T01:22:41Z",
+      "commit_message": "Refresh architecture and best practices reference guides for the google-cloud-solution-architecture skill."
     }
   }
 }

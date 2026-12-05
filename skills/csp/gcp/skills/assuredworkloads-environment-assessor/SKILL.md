@@ -1,7 +1,8 @@
 ---
 name: assuredworkloads-environment-assessor
 metadata:
-  version: "1.0.2"
+  version: "1.0.5"
+  publisher: google
   category: SecurityAndCompliance
 description: >-
   Discover Google Cloud resource telemetry and effective Org Policies, evaluate brownfield workloads against
@@ -64,7 +65,7 @@ To prevent hallucinations, incorrect compliance assessments, and false blockers 
      Do NOT recommend `gcloud assured workloads create` (which only provisions
      new greenfield folders using legacy regime enums and cannot bind frameworks
      to existing folders or projects).
-3. **Client-Side Org Policy Readiness vs. Server-Side CES Boundary**:
+3. **Client-Side Org Policy Readiness vs. Server-Side Assured Workloads Monitoring Boundary**:
    * **Client-Side Scope**: Pre-flight evaluation via
      `scripts/evaluate_control_rules.py` assesses **ONLY the 3 high-confidence
      Organization Policy parameter sets** bound in
@@ -76,15 +77,14 @@ To prevent hallucinations, incorrect compliance assessments, and false blockers 
         `constraints/gcp.restrictServiceUsage`)
      3. CMEK Encryption Requirements (`builtin-require-cmek` /
         `constraints/gcp.restrictNonCmekServices`)
-   * **Server-Side CES Scope**: Complex Continuous Evaluation Service
-     (`ces_rule`) and REST API rules (`rest_api_measurement`) are evaluated
-     **server-side by the Continuous Evaluation Service (CES)** after the
-     framework is deployed.
+   * **Server-Side Monitoring Scope**: Full control evaluations run
+     **server-side via Assured Workloads Monitoring** after the framework is
+     deployed.
    * **Terminology Invariant**: You MUST frame client-side findings as
      **Pre-Flight Org Policy Readiness Recommendations / Potential Drift
      Indicators** (`orgPolicyDriftIndicators`), NEVER as definitive compliance
      "violations" or "deployment blockers" that could contradict an actual
-     post-deployment CES run.
+     post-deployment Assured Workloads Monitoring evaluation.
 4. **Static Built-In Catalog, Session Caching, Support Routing & KAJ Flow**:
    * Built-in Frameworks (`type: BUILT_IN`) returned by
      `gcloud compliance-manager frameworks list` are static configurations
@@ -349,6 +349,12 @@ Present an executive report structured around the **Minto Pyramid Principle**
 (Bottom Line Up Front -> Core Value Pillars -> Supporting Evidence -> Action
 Plan):
 
+* **Output Hygiene**: Never mention internal helper script filenames (e.g.,
+  `scripts/evaluate_control_rules.py`, `evaluate_control_rules.py`) or raw
+  intermediate telemetry/cache filenames (e.g., `macro_telemetry.json`,
+  `deep_telemetry.json`, `frameworks.json`) anywhere in the user-facing
+  assessment report, table captions, or notes.
+
 ```markdown
 # Compliance Environment Assessment Report: [Scope URI]
 
@@ -359,7 +365,7 @@ Plan):
   * **Existing Workloads (Folders or Projects)**: Deploy in **Monitoring (`Detective`) mode** first, then transition to **Preventive** mode after remediating findings.
   * **New Workloads (Folders or Projects)**: Start in **Preventive** mode or **Monitoring (`Detective`) mode**.
   * **Zero Production Outage Risk**: Monitoring (`Detective`) mode mutates zero Organization Policies on Day 0.
-  * **Continuous Server-Side CES Observability**: Activates real-time Continuous Evaluation Service (CES) monitoring across all framework controls.
+  * **Continuous Server-Side Observability**: Activates continuous server-side monitoring via Assured Workloads Monitoring across all framework controls.
   * **No Migration Required**: Protects existing folders and projects in-place without migrating resources.
 
 ---
@@ -367,7 +373,7 @@ Plan):
 ## 2. Core Value Drivers: Why Assured Workloads Fits This Scope
 1. **Residency & Boundary Alignment (`gcp.resourceLocations`)**: Active regional workloads are evaluated against allowed regions ([e.g. 100% US-contained]).
 2. **Service & API Compatibility (`gcp.restrictServiceUsage` / SUR)**: Active service APIs are evaluated against accredited service allowlists ([e.g. 100% approved services]).
-3. **Non-Disruptive Posture Hardening**: Enrolling existing workloads in Monitoring (`Detective`) mode provides server-side CES posture evaluation while allowing your team to triage Org Policy readiness safely before moving to Preventive mode.
+3. **Non-Disruptive Posture Hardening**: Enrolling existing workloads in Monitoring (`Detective`) mode provides continuous posture evaluation via Assured Workloads Monitoring while allowing your team to triage Org Policy readiness safely before moving to Preventive mode.
 
 ---
 
@@ -384,7 +390,7 @@ Plan):
 * **Effective Org Policy Baseline**: [Effective `gcp.resourceLocations`, `gcp.restrictServiceUsage`, and `gcp.restrictTLSVersion` posture].
 
 ### Pre-Flight Org Policy Readiness Recommendations (Prior to Preventive Mode)
-*Pre-flight drift indicators do NOT block Day 0 deployment in Monitoring (`Detective`) mode. Address these prior to enabling Preventive policy enforcement (authoritative CES and REST control evaluations run server-side after deployment):*
+*Pre-flight drift indicators do NOT block Day 0 deployment in Monitoring (`Detective`) mode. Address these prior to enabling Preventive policy enforcement (authoritative control evaluations run server-side via Assured Workloads Monitoring after deployment):*
 * **[Priority 1]**: [e.g. Configure CMEK keys on unencrypted resources before toggling `builtin-require-cmek` to `PREVENTIVE`].
 * **[Priority 2]**: [e.g. Operational impact of bound controls such as `builtin-restrict-kms-protection-levels` or `builtin-cloud-logging-regulatory-settings`].
 

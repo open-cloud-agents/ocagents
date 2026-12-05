@@ -58,7 +58,7 @@ The MIGRATION_GUIDE.md follows this structure:
 - **Enable root MFA (ACCT.05).** Operators must complete root MFA setup before first console sign-in. The plugin does not manage MFA devices.
 - **Restrict use of the root user (ACCT.02).** Store root credentials in a password manager; use only for account recovery or the small handful of tasks that require root. Do not use for daily work.
 - **Remove any root access keys.** Root access keys should not exist; if any are present, delete them before any migration work.
-- **Plan for day-to-day access via IAM Identity Center (ACCT.03, ACCT.04, ACCT.13).** Creating IAM Identity Center users, group-based permission sets, and short-lived credentials is out of scope for this plan and is covered by the landing-zone spec.
+- **Plan for day-to-day access via IAM Identity Center (ACCT.03, ACCT.04, ACCT.13).** Creating IAM Identity Center users, group-based permission sets, and short-lived credentials is out of scope for this plan; set them up from the IAM Identity Center console before the team starts applying Terraform. The control IDs are from the AWS Startup Security Baseline (docs.aws.amazon.com/prescriptive-guidance/latest/aws-startup-security-baseline/).
 
 Include these checklists:
 
@@ -183,6 +183,8 @@ Generate the following section:
 - Deploy Provider Adapter: review adapter file, update TODO markers, deploy with application
 - Run A/B Comparison: `python ai-migration/test_comparison.py --quick`, review results, verify quality >= 90%
 - Gradual Rollout: shadow mode, 10% traffic, scale to 100%, disable Vertex AI after 48 hours stable
+
+When `aws-design.json` also exists (a combined run), write the Execute Cutover and Rollback Procedure subsections as the markdown headings `### Execute Cutover` and `### Rollback Procedure` rather than bold labels or bullets. The Execute Cutover subsection states that the AI switch stays at `<rollback_plan.flag_name>=<rollback_plan.default_value>` until the infrastructure cutover passes its validation steps, and only then follows the `generation-ai.json` `migration_plan.phases`; the Rollback Procedure subsection gives `<rollback_plan.flag_name>=<rollback_plan.default_value>` as the AI rollback step. Both values come from `generation-ai.json` and are written literally (for example `AI_PROVIDER=source`); `integration-validation.py` checks each section for that text. `integration-validation.py` reads only lines under a markdown heading: a bold item does not count, and a heading whose title names both rollback and cutover counts as Rollback only.
 
 #### IF billing-only track ran (generation-billing.json exists)
 
@@ -358,10 +360,10 @@ Table from estimation artifacts with: Current GCP Monthly, Projected AWS Monthly
 
 **How to read cost tiers** (required when infra estimates include Premium / Balanced / Optimized):
 
-- The three AWS monthly totals are **scenarios** for the **same** architecture, ordered **high → mid → low** estimate.
-- **Premium** — _Highest resilience / highest monthly estimate in this model_
-- **Balanced** — _Default scenario; compare GCP to this first_
-- **Optimized** — _Lower monthly estimate; reservations / Spot / storage trade-offs assumed_
+- The three AWS monthly totals are **pricing scenarios** for the **same** architecture, ordered **high → mid → low** estimate — never different builds.
+- **Premium** — _Balanced plus the Multi-AZ / HA uplift_
+- **Balanced** — _Right-sized design at on-demand rates; compare GCP to this row first_
+- **Optimized** — _Balanced with a commitment discount on RI/SP-eligible lines_
 - **Terraform:** The `terraform/` directory (when present) implements **one** stack, aligned with the **Balanced** scenario. **Premium** and **Optimized** are not separate generated folders — see `terraform/README.md` and the `migration_summary` output in `outputs.tf`.
 
 Include a compact three-tier row or table if the executive report does, matching figures from `estimation-infra.json`.
@@ -375,7 +377,7 @@ operations, support, migration labor, and other ownership costs are excluded.
 |                | GCP monthly                                       | AWS Balanced monthly                             |
 | -------------- | ------------------------------------------------- | ------------------------------------------------ |
 | Infrastructure | from `current_costs.gcp_monthly`                  | from `projected_costs.aws_monthly_balanced`      |
-| AI / ML        | from `current_costs.gcp_monthly_ai_spend`         | from `cost_comparison.projected_bedrock_monthly` |
+| AI / ML        | from `current_costs.monthly_ai_spend`             | from `cost_comparison.projected_bedrock_monthly` |
 | **Combined**   | sum only when every source baseline is comparable | sum                                              |
 
 Note BigQuery/deferred services excluded if applicable. If any GCP source
