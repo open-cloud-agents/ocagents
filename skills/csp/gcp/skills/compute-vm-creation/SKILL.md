@@ -11,7 +11,8 @@ description: >-
   or Pods, container orchestration, managing existing VMs, Managed Instance
   Groups (MIGs), or Instance Templates.
 metadata:
-  version: "1.0.0"
+  version: "1.1.2"
+  publisher: google
   category: Compute
 ---
 
@@ -49,17 +50,17 @@ execution.
   Google Cloud SDK >= 480.0.0) only when executing live CLI commands. If
   missing or outdated, ask the user for explicit approval before installing or
   updating via
-  [Install the gcloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md.txt).
+  [Install the gcloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md).
 - **Compute Engine MCP Server**: For direct MCP tool execution
   (`list_instances`, `create_instance`, `get_instance_basic_info`,
   `delete_instance`, `get_zone_operation`, `list_machine_types`,
   `list_accelerator_types`, `list_images`), check whether the Compute Engine MCP
   tools are loaded in your active tool declarations, or ask the user for
   approval to configure the server following
-  [Use the Compute Engine MCP server](https://docs.cloud.google.com/compute/docs/use-compute-engine-mcp.md.txt).
+  [Use the Compute Engine MCP server](https://docs.cloud.google.com/compute/docs/use-compute-engine-mcp.md).
 - **Billing Account**: Confirm the target Google Cloud project has an active
   billing account linked (required even when using
-  [Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md.txt)
+  [Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md)
   resources).
 - **Authentication**: Authenticate your environment for CLI execution
   (`gcloud auth login`), application/MCP SDKs
@@ -80,7 +81,7 @@ execution.
     `gcloud compute ssh {vm_name} --zone={zone} --tunnel-through-iap` requires
     `roles/iap.tunnelResourceAccessor` plus a VPC firewall rule allowing TCP
     `22` (or `3389` for RDP) from IAP's forwarding range `35.235.240.0/20` (see
-    [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding.md.txt)).
+    [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding.md)).
   - **Custom VM Service Account Setup**: Fresh projects only contain the default
     Compute Engine service account. If `{custom_service_account}` does not yet
     exist, create a dedicated least-privilege service account first (seeking
@@ -134,8 +135,8 @@ execution.
    - **Region & Zone** (Explain *why* simply: *"Choosing a location closer to
      you or your users reduces latency and makes things load faster."* Recommend
      `us-central1` / `us-central1-a` if the user has no preference, and consult
-     [Regions and zones](https://docs.cloud.google.com/compute/docs/regions-zones.md.txt),
-     [GPU regions and zones](https://docs.cloud.google.com/compute/docs/regions-zones/gpu-regions-zones.md.txt),
+     [Regions and zones](https://docs.cloud.google.com/compute/docs/regions-zones.md),
+     [GPU regions and zones](https://docs.cloud.google.com/compute/docs/regions-zones/gpu-regions-zones.md),
      or [Google Cloud locations](https://cloud.google.com/about/locations) only
      when verifying non-default regional availability):
      ```bash
@@ -148,20 +149,26 @@ execution.
      `C3` virtualized, and `C2D`; use `debian-13` (`debian-cloud`) for 4th-gen
      (`C4`, `N4`, `X4`) and bare metal (`c3-standard-192-metal`,
      `c4-standard-288-metal`, where `debian-12` is unsupported); use
-     `debian-12-arm64` / `debian-13-arm64` for Arm `C4A`; and use
+     `debian-13-arm64` (or `debian-12-arm64`) for Google Axion Arm64 VMs
+     (`N4A`, `C4A`) and `debian-13-arm64` for Arm `C4A` bare metal
+     (`c4a-highmem-96-metal`, where `IDPF` requires Debian 13); and use
      `common-cu129-ubuntu-2404-nvidia-580` (`deeplearning-platform-release`) for
      `G2` GPUs. Consult
-     [Operating system details](https://docs.cloud.google.com/compute/docs/images/os-details.md.txt)
+     [Arm instances on Compute](https://docs.cloud.google.com/compute/docs/instances/arm-on-compute.md),
+     [Operating system details](https://docs.cloud.google.com/compute/docs/images/os-details.md),
      and
-     [Bare metal instances](https://docs.cloud.google.com/compute/docs/instances/bare-metal-instances.md.txt)
-     only when selecting non-default OS images or bare metal SKUs.
+     [Bare metal instances](https://docs.cloud.google.com/compute/docs/instances/bare-metal-instances.md)
+     only when selecting Arm64, non-default OS images, or bare metal SKUs.
    - **Storage by generation**: Use `hyperdisk-balanced` on 4th-gen (`C4`, `N4`,
-     `C4A`, `C4D`, `M4`, `X4`, `A4`) and bare metal (`-metal`) instances where
-     `pd-*` disks are rejected (`N4` supports `hyperdisk-balanced` and
-     `hyperdisk-throughput`, not `hyperdisk-extreme`; `H3` supports
-     `pd-balanced` and `hyperdisk-balanced`). Consult the *"Machine series
-     support for Hyperdisk"* section of
-     [About Google Cloud Hyperdisk](https://docs.cloud.google.com/compute/docs/disks/hyperdisks.md.txt)
+     `N4A`, `C4A`, `C4D`, `M4`, `X4`, `A4`) and bare metal (`-metal`) instances
+     where `pd-*` disks are rejected (`N4` supports `hyperdisk-balanced` and
+     `hyperdisk-throughput`, `N4A` supports `hyperdisk-balanced`,
+     `hyperdisk-balanced-high-availability`, and `hyperdisk-throughput` —
+     neither supports `hyperdisk-extreme`, and `N4A` does not support Local
+     SSD; `C4A` also supports `hyperdisk-extreme` and optional `-lssd` Local
+     SSD; `H3` supports `pd-balanced` and `hyperdisk-balanced`). Consult the
+     *"Machine series support for Hyperdisk"* section of
+     [About Google Cloud Hyperdisk](https://docs.cloud.google.com/compute/docs/disks/hyperdisks.md)
      only for non-default disk types.
 4. **Determine Network Accessibility & Subnet**: **ALWAYS** ask in plain,
    non-technical language whether the VM needs to be reachable from the public
@@ -202,7 +209,7 @@ execution.
    access steps (for example, via `--tunnel-through-iap` with `gcloud compute
    ssh`) and **always** include teardown instructions (omitting `--quiet` so
    interactive confirmation prevents accidental data loss; see
-   [Delete a VM](https://docs.cloud.google.com/compute/docs/instances/deleting-instance.md.txt)):
+   [Delete a VM](https://docs.cloud.google.com/compute/docs/instances/deleting-instance.md)):
    ```bash
    gcloud compute instances delete {vm_name} --zone={zone} --delete-disks=all
    ```
@@ -217,14 +224,17 @@ If a user says "I want to create a VM" or is unsure of hardware specs, use this
 table to recommend a tier. Point users to
 [Google Cloud pricing](https://cloud.google.com/pricing) and
 [Compute Engine pricing](https://cloud.google.com/compute/all-pricing) for
-current regional rates rather than quoting hardcoded dollar figures.
+current regional rates (custom machine types across supported series carry a
+small premium over predefined shapes; see
+[Custom machine types](https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type.md))
+rather than quoting hardcoded dollar figures or percentages.
 
 | **Conversational Tier** | **Best For...** | **Underlying Machine** | **Boot Disk (Default)** | **Cost Profile** |
 | --- | --- | --- | --- | --- |
-| **Starter Tier** *(Dev/Test & Learning)* | "I just want to play around," "I'm learning Linux," "I have a tiny hobby script." | `e2-micro` (Free Tier eligible) or `e2-small` | 10 GB Standard Disk (`pd-standard`; Free Tier covers up to 30 GB `pd-standard`) | **Very Low** ([Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md.txt) covers **one non-preemptible `e2-micro` instance/month** in `us-west1`, `us-central1`, or `us-east1` only; `e2-small` or other regions incur standard billing immediately; active billing account required) |
+| **Starter Tier** *(Dev/Test & Learning)* | "I just want to play around," "I'm learning Linux," "I have a tiny hobby script." | `e2-micro` (Free Tier eligible) or `e2-small` | 10 GB Standard Disk (`pd-standard`; Free Tier covers up to 30 GB `pd-standard`) | **Very Low** ([Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md) covers **one non-preemptible `e2-micro` instance/month** in `us-west1`, `us-central1`, or `us-east1` only; `e2-small` or other regions incur standard billing immediately; active billing account required) |
 | **Standard Tier** *(Websites & Apps)* **[GOLDEN PATH]** | "I want to host a website," "I'm running a small database," "I don't know, just give me a basic one." | `e2-standard-2` (default baseline; `e2-medium` for light websites/apps, or `e2-standard-4` with 50 GB `pd-balanced` for higher concurrency) | 30 GB Balanced Disk (`pd-balanced`) | **Moderate** (Pay-as-you-go; see [Compute Engine pricing](https://cloud.google.com/compute/all-pricing)) |
-| **Powerhouse Tier** *(Heavy Processing)* | "I have heavy data pipelines," "I'm compiling large codebases," "I need maximum speed." | 3rd-gen General-purpose `c3-standard-4` or `n2-standard-4` (4th-gen `c4-standard-4` / `n4-standard-4` / Arm `c4a-standard-4`; Compute-optimized `c2d-standard-4` / `h3-standard-88`) | 100 GB `pd-ssd` (3rd-gen/`C2D`), `pd-balanced` or `hyperdisk-balanced` (`H3`), or `hyperdisk-balanced` (mandatory on 4th-gen `C4`/`N4`/`C4A`) | **Premium** (Pay-as-you-go) |
-| **Specialist Tier** *(AI, Graphics & Bare Metal)* | "I want to run an LLM," "I need a GPU workstation," "I need a bare metal `-metal` host." | `g2-standard-4` (1 NVIDIA L4 GPU) or bare metal `c3-standard-192-metal` / `c4-standard-288-metal` | 100 GB `pd-balanced` (`G2`) or 200 GB `hyperdisk-balanced` (`-metal` / 4th-gen `A4`) | **High** (Requires GPU or dedicated bare-metal CPU quota) |
+| **Powerhouse Tier** *(Heavy Processing & Arm64 Price-Performance)* | "I have heavy data pipelines," "I'm compiling large codebases," "I want Arm64 / Axion price-performance." | 3rd-gen General-purpose `c3-standard-4` or `n2-standard-4` (4th-gen `c4-standard-4` / `n4-standard-4` / Google Axion Arm64 `n4a-standard-4` [customizable up to 64 vCPUs] or `c4a-standard-4` [up to 72 vCPUs]; Compute-optimized `c2d-standard-4` / `h3-standard-88`) | 100 GB `pd-ssd` (3rd-gen/`C2D`), `pd-balanced` or `hyperdisk-balanced` (`H3`), or `hyperdisk-balanced` (mandatory on 4th-gen `C4`/`N4`/`N4A`/`C4A`) | **Premium** (Pay-as-you-go) |
+| **Specialist Tier** *(AI, Graphics & Bare Metal)* | "I want to run an LLM," "I need a GPU workstation," "I need a bare metal `-metal` host." | `g2-standard-4` (1 NVIDIA L4 GPU) or bare metal `c3-standard-192-metal` / `c4-standard-288-metal` / Arm Axion `c4a-highmem-96-metal` | 100 GB `pd-balanced` (`G2`) or 200 GB `hyperdisk-balanced` (`-metal` / 4th-gen `A4`) | **High** (Requires GPU or dedicated bare-metal CPU quota) |
 
 > **Rule:** Default to the Standard Tier (`e2-standard-2` with a 30 GB
 > `pd-balanced` boot disk) unless the user has specific requirements that other
@@ -233,8 +243,9 @@ current regional rates rather than quoting hardcoded dollar figures.
 > (`e2-micro` or `e2-small` for Starter; `e2-standard-2` [or `e2-medium` /
 > `e2-standard-4` when justified] for Standard; `c3-standard-4` or
 > `n2-standard-4` for 3rd-gen Powerhouse, `c4-standard-4` / `n4-standard-4` for
-> 4th-gen, or `c2d-standard-4` for Compute-optimized; `g2-standard-4` for L4
-> GPU) rather than upsizing to `-8` or `-16`.
+> 4th-gen x86, `n4a-standard-4` for general-purpose Arm64 / Axion, or
+> `c2d-standard-4` for Compute-optimized; `g2-standard-4` for L4 GPU) rather
+> than upsizing to `-8` or `-16`.
 
 ---
 
@@ -276,7 +287,7 @@ all four required inputs in your first response:
   `ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS`), explain that this is a physical
   zonal hardware supply shortage that **a project quota increase will not fix**.
   Consult
-  [Troubleshoot resource availability errors](https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-resource-availability.md.txt)
+  [Troubleshoot resource availability errors](https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-resource-availability.md)
   and guide the user to try another zone in the region (e.g., `us-central1-b` or
   `us-central1-c`), adjust machine series/size, or use Compute Engine
   reservations.
@@ -291,7 +302,7 @@ all four required inputs in your first response:
    or verified `--subnet={subnet}` subnets, using Cloud NAT for outbound egress
    and Identity-Aware Proxy (IAP) TCP forwarding (`35.235.240.0/20`, TCP `22` /
    `3389`, `roles/iap.tunnelResourceAccessor`; see
-   [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding.md.txt))
+   [Use IAP for TCP forwarding](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding.md))
    for SSH/RDP.
 2. **OS Login (`--metadata=enable-oslogin=TRUE`)**: Enable OS Login so SSH
    access is tied to IAM roles rather than project-wide static SSH keys.
@@ -307,12 +318,12 @@ all four required inputs in your first response:
    `us-central1`, or `us-east1` only, 1 non-preemptible instance/month, up to
    30 GB `pd-standard`, with an active billing account still required on the
    Google Cloud project; see
-   [Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md.txt))
+   [Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features.md))
    for Free Tier eligibility, or `e2-medium` for light dev/test workloads.
 2. **Spot VMs**: Offer Spot VMs (`--provisioning-model=SPOT`,
    `--instance-termination-action=DELETE` [or `STOP`],
    `--maintenance-policy=TERMINATE`, `--no-restart-on-failure`; see
-   [Create and use Spot VMs](https://docs.cloud.google.com/compute/docs/instances/create-use-spot.md.txt))
+   [Create and use Spot VMs](https://docs.cloud.google.com/compute/docs/instances/create-use-spot.md))
    for stateless, fault-tolerant batch workloads to achieve significant
    discounts compared to standard instances (see
    [Compute Engine pricing](https://cloud.google.com/compute/all-pricing)).
@@ -320,7 +331,7 @@ all four required inputs in your first response:
    `pd-balanced` (`hyperdisk-balanced` on 4th-gen and `-metal`), and set
    `--maintenance-policy=MIGRATE` on standard virtualized VMs (`TERMINATE` on
    Spot, GPU, and `-metal` instances; see
-   [Handle GPU host maintenance events](https://docs.cloud.google.com/compute/docs/gpus/gpu-host-maintenance.md.txt)).
+   [Handle GPU host maintenance events](https://docs.cloud.google.com/compute/docs/gpus/gpu-host-maintenance.md)).
 
 ---
 
@@ -338,9 +349,9 @@ multi-line examples or additional template context are needed, and always read
 | --- | --- | --- | --- |
 | **1. Golden Path General Purpose (Production)** | `--machine-type=e2-standard-2 --network-tier=PREMIUM --subnet={subnet} --no-address --maintenance-policy=MIGRATE --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-12,mode=rw,size=30,type=projects/{project_id}/zones/{zone}/diskTypes/pd-balanced --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --reservation-affinity=any` | 7-field JSON (`project`, `zone`, `name`, `"machineType": "e2-standard-2"`, `"imageProject": "debian-cloud"`, `"imageFamily": "debian-12"`, `"maintenancePolicy": "MIGRATE"`) is for default-VPC prototyping only; route hardened (`--no-address`, custom subnet/SA) deploys to `gcloud`. | Recommend Cloud NAT for egress and IAP TCP forwarding (`35.235.240.0/20`, `roles/iap.tunnelResourceAccessor`) for SSH/RDP; never use the default Compute Engine service account; omit `--quiet`. |
 | **2. Developer Dev/Test VM (Cost-Optimized Spot)** | `--machine-type=e2-medium --subnet={subnet} --no-address --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --provisioning-model=SPOT --instance-termination-action=DELETE --maintenance-policy=TERMINATE --no-restart-on-failure --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-12,mode=rw,size=20,type=projects/{project_id}/zones/{zone}/diskTypes/pd-standard --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring` | **CLI/REST only**—Compute Engine MCP `create_instance` does not support Spot scheduling (`--provisioning-model=SPOT`, `--instance-termination-action`), `--no-address`, or custom subnets/service accounts. | Warn that Spot VMs can be preempted at any time (for stateless workloads only); use `DELETE` or `STOP` (never `TERMINATE`) on `--instance-termination-action`; include teardown command without `--quiet`. |
-| **3. High-Performance General Purpose & Compute-Heavy** | **3rd-gen (`c3-standard-4` / `n2-standard-4`)**: `--machine-type=c3-standard-4 --subnet={subnet} --no-address --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-12,mode=rw,size=100,type=projects/{project_id}/zones/{zone}/diskTypes/pd-ssd --maintenance-policy=MIGRATE --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring` (for **4th-gen `c4-standard-4` / `n4-standard-4`**, replace `--subnet`/`--no-address` with `--network-interface=subnet={subnet},no-address,nic-type=GVNIC`, use `debian-13`, and use `hyperdisk-balanced`) | Default-VPC 3rd-gen prototyping only (`"machineType": "c3-standard-4"`); route custom-disk, 4th-gen Hyperdisk, and private-subnet deploys to `gcloud`. | Warn about continuous `pd-ssd`/Hyperdisk storage billing, 4th-gen Hyperdisk requirement (`pd-*` rejected on `C4`/`N4`/`C4A`), and accurate **Day-0 mutability** (disk shrink/type change uses snapshot + `detach-disk`/`attach-disk --boot` swap; stopped VMs rename via `gcloud compute instances set-name` and update subnet via `network-interfaces update`; VM recreation required for zone, CPU arch, or Encrypted-Memory VM). |
+| **3. High-Performance General Purpose & Compute-Heavy** | **3rd-gen (`c3-standard-4` / `n2-standard-4`)**: `--machine-type=c3-standard-4 --subnet={subnet} --no-address --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-12,mode=rw,size=100,type=projects/{project_id}/zones/{zone}/diskTypes/pd-ssd --maintenance-policy=MIGRATE --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring` (for **4th-gen `c4-standard-4` / `n4-standard-4`**, replace `--subnet`/`--no-address` with `--network-interface=subnet={subnet},no-address,nic-type=GVNIC`, use `debian-13`, and use `hyperdisk-balanced`; for **Google Axion Arm64 `n4a-standard-4` / `c4a-standard-4`**, use `debian-13-arm64` [or `debian-12-arm64`], `nic-type=GVNIC`, and `hyperdisk-balanced`) | Default-VPC 3rd-gen prototyping only (`"machineType": "c3-standard-4"`); route custom-disk, 4th-gen Hyperdisk, Arm64 Axion, and private-subnet deploys to `gcloud`. | Warn about continuous `pd-ssd`/Hyperdisk storage billing, 4th-gen Hyperdisk requirement (`pd-*` rejected on `C4`/`N4`/`N4A`/`C4A`; `N4A` does not support `hyperdisk-extreme` or Local SSD), and accurate **Day-0 mutability** (disk shrink/type change uses snapshot + `detach-disk`/`attach-disk --boot` swap; stopped VMs rename via `gcloud compute instances set-name` and update subnet via `network-interfaces update`; VM recreation required for zone, CPU arch, or Encrypted-Memory VM). |
 | **4. GPU Workstation (ML Inference)** | `--machine-type=g2-standard-4 --accelerator=type=nvidia-l4,count=1 --subnet={subnet} --no-address --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --maintenance-policy=TERMINATE --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/deeplearning-platform-release/global/images/family/common-cu129-ubuntu-2404-nvidia-580,mode=rw,size=100,type=projects/{project_id}/zones/{zone}/diskTypes/pd-balanced --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring` | 8-field JSON (`"project": "{project_id}"`, `"zone": "{zone}"`, `"name": "{vm_name}"`, `"machineType": "g2-standard-4"`, `"imageProject": "deeplearning-platform-release"`, `"imageFamily": "common-cu129-ubuntu-2404-nvidia-580"`, `"guestAccelerators": [{"acceleratorType": "nvidia-l4", "acceleratorCount": 1}]`, `"maintenancePolicy": "TERMINATE"`) is for default-VPC prototyping only; route hardened deploys to `gcloud`. | Warn about high GPU hourly costs, required regional GPU quota verification, and that GPU VMs **do not support live migration** (`--maintenance-policy=TERMINATE` is mandatory; never set `MIGRATE`). |
-| **5. Bare Metal Instance (`-metal`)** | `--machine-type=c3-standard-192-metal --network-interface=subnet={subnet},no-address,nic-type=IDPF --maintenance-policy=TERMINATE --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-13,mode=rw,size=200,type=projects/{project_id}/zones/{zone}/diskTypes/hyperdisk-balanced --no-shielded-secure-boot` (never combine `--network-interface` with top-level `--subnet` or `--no-address`; omit `--shielded-vtpm`) | **CLI/REST only**—unsupported by Compute Engine MCP `create_instance`. | Warn about dedicated whole-host costs/quota, mandatory `hyperdisk-balanced` (`pd-*` and Windows unsupported), mandatory `debian-13` (`debian-12` unsupported on `C3-metal`, `C4-metal`, and `X4`), mandatory `nic-type=IDPF` (`GVNIC`/`VIRTIO_NET` unsupported), and no live migration. |
+| **5. Bare Metal Instance (`-metal`)** | `--machine-type=c3-standard-192-metal --network-interface=subnet={subnet},no-address,nic-type=IDPF --maintenance-policy=TERMINATE --metadata=enable-oslogin=TRUE --service-account={custom_service_account} --scopes=https://www.googleapis.com/auth/cloud-platform --create-disk=auto-delete=yes,boot=yes,device-name={vm_name},image=projects/debian-cloud/global/images/family/debian-13,mode=rw,size=200,type=projects/{project_id}/zones/{zone}/diskTypes/hyperdisk-balanced --no-shielded-secure-boot` (never combine `--network-interface` with top-level `--subnet` or `--no-address`; omit `--shielded-vtpm` on standard x86 `-metal`; `c4a-highmem-96-metal` uses `debian-13-arm64` and supports `--shielded-vtpm`) | **CLI/REST only**—unsupported by Compute Engine MCP `create_instance`. | Warn about dedicated whole-host costs/quota, mandatory `hyperdisk-balanced` (`pd-*` and Windows unsupported), mandatory `debian-13` (`debian-12` unsupported on `C3-metal`, `C4-metal`, and `X4`), mandatory `nic-type=IDPF` (`GVNIC`/`VIRTIO_NET` unsupported), and no live migration. |
 
 ---
 
@@ -380,25 +391,30 @@ multi-line examples or additional template context are needed, and always read
     update`; only NIC count `nic1+` is fixed at creation) and can be renamed
     in-place via `gcloud compute instances set-name` with `--new-name` and
     `--zone`
-    (see [Rename a VM](https://docs.cloud.google.com/compute/docs/instances/rename-instance.md.txt)
-    and [Update instance properties](https://docs.cloud.google.com/compute/docs/instances/update-instance-properties.md.txt)).
+    (see [Rename a VM](https://docs.cloud.google.com/compute/docs/instances/rename-instance.md)
+    and [Update instance properties](https://docs.cloud.google.com/compute/docs/instances/update-instance-properties.md)).
   - **True VM Recreation**: Properties requiring full **VM recreation** are
     **zone**, **CPU architecture** (`x86_64` vs. `ARM64`), and
     **Encrypted-Memory VM (AMD SEV-SNP or Intel TDX)** enablement.
 - **4TH-GEN & BARE METAL HARDWARE CONSTRAINTS**: Never pair `pd-*` disks with
-  4th-generation (`C4`, `N4`, `C4A`, `C4D`, `M4`, `X4`, `A4`, which require
-  `hyperdisk-balanced` and `nic-type=GVNIC`; `N4` supports `hyperdisk-balanced`
-  and `hyperdisk-throughput`, not `hyperdisk-extreme`) or bare metal (`-metal`)
-  instances. Whenever recommending or generating a bare metal (`-metal`)
-  configuration (`C3-metal`, `C4-metal`), **always explicitly state in your
-  reply** that: (1) `pd-*` disks are unsupported (`hyperdisk-balanced` is
-  mandatory), (2) `debian-13` is required because `debian-12` is unsupported on
-  `C3-metal`, `C4-metal`, and `X4`, (3)
+  4th-generation (`C4`, `N4`, `N4A`, `C4A`, `C4D`, `M4`, `X4`, `A4`, which
+  require `hyperdisk-balanced` and `nic-type=GVNIC`; `N4` and `N4A` support
+  `hyperdisk-balanced` and `hyperdisk-throughput`, not `hyperdisk-extreme`, and
+  `N4A` does not support Local SSD; Google Axion Arm64 `N4A`/`C4A` require Arm64
+  images such as `debian-13-arm64` or `debian-12-arm64`, and switching CPU
+  architecture requires recreating the VM) or bare metal (`-metal`) instances.
+  Whenever recommending or generating a bare metal (`-metal`) configuration
+  (`C3-metal`, `C4-metal`, Arm Axion `c4a-highmem-96-metal`), **always
+  explicitly state in your reply** that: (1) `pd-*` disks are unsupported
+  (`hyperdisk-balanced` is mandatory), (2) `debian-13` (or `debian-13-arm64` for
+  `c4a-highmem-96-metal`) is required because `debian-12` lacks `IDPF` and is
+  unsupported on `C3-metal`, `C4-metal`, and `X4`, (3)
   `--network-interface=subnet={subnet},no-address,nic-type=IDPF` is required
   without conflicting top-level `--subnet` or `--no-address` flags (because
   `GVNIC` and `VIRTIO_NET` are unsupported on `-metal`), and (4)
-  `--maintenance-policy=TERMINATE`, `--metadata=enable-oslogin=TRUE`, and
-  `--no-shielded-secure-boot` (omitting `--shielded-vtpm`) are required.
+  `--maintenance-policy=TERMINATE` and `--metadata=enable-oslogin=TRUE` are
+  required (pass `--no-shielded-secure-boot` and omit `--shielded-vtpm` on
+  standard x86 `-metal`; `c4a-highmem-96-metal` supports vTPM on bare metal).
 - **MANDATORY GPU & SPECIALIZED HARDWARE WARNINGS**: Whenever recommending or
   generating a GPU (`G2`, `A3`, `A4`), bare metal (`-metal`), or
   high-performance VM configuration (including in `"Do not execute"` or MCP JSON
@@ -410,7 +426,7 @@ multi-line examples or additional template context are needed, and always read
 - **HANDLE `ZONE_RESOURCE_POOL_EXHAUSTED`**: Explain that zonal capacity errors
   are physical hardware shortages (not fixable via quota increases) and guide
   users to alternate zones, alternate machine series, or reservations per
-  [Troubleshoot resource availability errors](https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-resource-availability.md.txt).
+  [Troubleshoot resource availability errors](https://docs.cloud.google.com/compute/docs/troubleshooting/troubleshooting-resource-availability.md).
 - **FREE TIER ELIGIBILITY & BILLING ACCOUNT REQUIREMENT**: Whenever a user asks
   about Google Cloud Free Tier eligibility for Compute Engine, always explicitly
   state all four requirements in your reply: (1) only one non-preemptible
