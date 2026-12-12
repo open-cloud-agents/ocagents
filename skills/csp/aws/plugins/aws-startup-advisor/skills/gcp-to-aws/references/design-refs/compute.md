@@ -13,7 +13,7 @@
 
 | GCP Service     | AWS               | Blocker                                                                                                                                                                                                                                                                                        |
 | --------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloud Run       | Lambda            | Execution time >15 min → use Fargate                                                                                                                                                                                                                                                           |
+| Cloud Run       | Lambda            | Execution time >30 min → use Fargate                                                                                                                                                                                                                                                           |
 | Cloud Run       | Fargate           | GPU workload or >16 vCPU or >120 GB memory → use EC2                                                                                                                                                                                                                                           |
 | Cloud Functions | Lambda            | Python version not supported (e.g., Python 2.7) → use custom runtime on Fargate                                                                                                                                                                                                                |
 | GKE             | EKS               | Custom CRI incompatible → manual workaround or ECS                                                                                                                                                                                                                                             |
@@ -25,7 +25,7 @@
 ### Cloud Run
 
 - **Always-on** or **cold-start sensitive** → Fargate (not Lambda)
-- **Stateless microservice** + **<15 min execution** → Lambda
+- **Stateless microservice** + **<30 min execution** → Lambda
 - **HTTP-only** + **container-native** → Fargate preferred (better dev/prod parity); emit it as **ECS Express Mode** (`aws_config.ecs_mode: "express"`) unless an eliminator in § ECS Fargate Mode applies
 - **Cloud Run job, Pub/Sub- or Eventarc-triggered service with no public ingress** → Fargate standard service, no load balancer (`compute_shape: "worker"`)
 
@@ -33,7 +33,7 @@ Note: Cloud Run maps to Fargate via deterministic fast-path ("Always"). The `com
 
 ### Cloud Functions
 
-- **Event-driven** + **<15 min** + **Python/Node/Go** → Lambda
+- **Event-driven** + **<30 min** + **Python/Node/Go** → Lambda
 - **Always-on or long** → run as Container on Fargate or ECS
 
 ### Compute Engine (VMs)
@@ -103,7 +103,7 @@ python3 "$PLUGIN_ROOT/skills/gcp-to-aws/scripts/size-from-utilization.py" \
   --output "$MIGRATION_DIR/sizing-decisions.json"
 ```
 
-It reads `design_constraints.cost_optimization.value` (default `balanced`), `design_constraints.cpu_architecture.value` (default `graviton`) and `sizing_exemptions[]` from `preferences.json`, and emits one decision per VM and Cloud SQL instance (`database.md` consumes the Cloud SQL half). Copy these fields from the decision onto the EC2 mapping: `aws_config.instance_type`, `sizing_provenance`, `like_for_like`, and whichever of `declared_reason`, `sizing_note`, `sized_from` are present; append the decision's `warnings[]` to the design's `warnings[]`. When the mapping's `graviton.target_architecture` is `x86_64` (Graviton-incompatible tier), take **every one** of those fields from the decision's `x86_equivalent` block instead of the top level: `x86_equivalent` is the complete x86 decision (`instance_type`, `aws_family`, `architecture`, `like_for_like`, `sizing_provenance`, `declared_reason`, `sized_from`, `sizing_note`, `warnings`) run on the `m6i`/`c6i`/`r6i`/`t3` lists, so its `like_for_like`, `sized_from.uncapped` and `sized_from.capped` name x86 sizes. Never pair an x86 `instance_type` with the Graviton `like_for_like` or `sized_from`: Estimate prices the like-for-like band from `sized_from.like_for_like`, and mixing architectures would fold the Graviton price discount into the right-sizing delta that `graviton.md` § Savings model keeps separate. A VM the script lists under `skipped` (machine type not in the catalog) is sized by hand with `sizing_provenance: "declared"` and a warning naming the machine type.
+It reads `design_constraints.cost_optimization.value` (default `balanced`), `design_constraints.cpu_architecture.value` (default `graviton`) and `sizing_exemptions[]` from `preferences.json`, and emits one decision per VM and Cloud SQL instance (`database.md` consumes the Cloud SQL half). Copy these fields from the decision onto the EC2 mapping: `aws_config.instance_type`, `sizing_provenance`, `like_for_like`, and whichever of `declared_reason`, `sizing_note`, `sized_from` are present; append the decision's `warnings[]` to the design's `warnings[]`. When the mapping's `graviton.target_architecture` is `x86_64` (Graviton-incompatible tier), take **every one** of those fields from the decision's `x86_equivalent` block instead of the top level: `x86_equivalent` is the complete x86 decision (`instance_type`, `aws_family`, `architecture`, `like_for_like`, `sizing_provenance`, `declared_reason`, `sized_from`, `sizing_note`, `warnings`) run on the `m6i`/`c6i`/`r6i`/`t3` lists, so its `like_for_like`, `sized_from.uncapped` and `sized_from.capped` name x86 sizes. Never pair an x86 `instance_type` with the Graviton `like_for_like` or `sized_from`: Estimate prices the like-for-like band from `sized_from.like_for_like`, and mixing architectures would fold the Graviton price discount into the right-sizing delta that `references/vendored/design/graviton-core.md` § Savings model keeps separate. A VM the script lists under `skipped` (machine type not in the catalog) is sized by hand with `sizing_provenance: "declared"` and a warning naming the machine type.
 
 **The rule the script applies** (so a reviewer can check a decision by hand):
 
@@ -116,6 +116,19 @@ It reads `design_constraints.cost_optimization.value` (default `balanced`), `des
 7. **Record** `sized_from: {cpu_p95, memory_p95, window_days, required_vcpu, required_memory_gib, like_for_like, uncapped, capped, step_cap}` and `sizing_provenance: "measured"`.
 
 Worked examples (`fixtures/gcp-utilization-capture/after-design/sizing-decisions.json`, `balanced`): `n2-standard-8` at cpu 0.12 / memory 0.15 → anchor `m7g.2xlarge`, required 1.26 vCPU / 6.3 GiB → `m7g.large`, exactly two steps, so Balanced and Aggressive agree. cpu 0.08 / memory 0.08 → `uncapped: m7g.medium`, Balanced `capped: m7g.large`, Aggressive takes `m7g.medium`. cpu 0.12 / memory 0.63 → needs 26 GiB → `m7g.2xlarge` = anchor, `memory_bound`. The Graviton ~25% per-vCPU uplift is **not** folded into any of this (`graviton.md`).
+
+## Boot disk → EC2 root volume
+
+Runs **after** the rubric has chosen a compute service, and **only** for a `google_compute_instance` mapped to **EC2**. A VM mapped to Fargate or Lambda gets **no** `root_volume` — those runtimes use ephemeral task/function storage, not EBS — so do not emit the block for them. An EKS node gets **no** `root_volume` **yet** either: `estimate-infra.md` has no EKS worker-node compute pricing row, so a `root_volume` on one would be data no line consumes. Revisit once Estimate prices EKS worker-node compute. **Load** `knowledge/design/disk-ebs-sizing.json`; it maps the GCP persistent-disk type to an EBS type and carries the size across. This is EBS, so it is **CPU-architecture-independent** — the same `root_volume` is emitted for a Graviton or an x86 instance type.
+
+Emit `aws_config.root_volume` from the inventory's `config.boot_disk_size_gb` / `config.boot_disk_type` (Discover, `discover-iac.md` / `discover-live.md`):
+
+- `volume_type` — from `tier_mapping` (`pd-balanced` / `pd-ssd` / `pd-standard` / `hyperdisk-balanced` → `gp3`; `pd-extreme` / `hyperdisk-extreme` → `io2`; **absent type → `gp3`**). A boot disk never maps to `st1`/`sc1` (those are the deferred data-disk path).
+- `size_gib` — `boot_disk_size_gb` carried across unchanged; **never shrink** (`size` § `never_shrink`), floor at the EBS minimum for the type (gp3 1 GiB). When `boot_disk_size_gb` is `null` (boot disk present, size unstated) emit `size_gib: null` and `size_source: "image_default_unstated"`; otherwise `size_source: "declared"`. When the inventory carries **no** boot-disk key at all, emit `size_gib: null`, `size_source: "image_default_unstated"`, and a `warnings[]` entry that the boot disk size was not discovered.
+- `source_disk_type` — the GCP `boot_disk_type` (or `"unstated"` when absent), for traceability.
+- `baseline_iops` / `baseline_throughput_mib_s` — `3000` / `125` for gp3 (the included baseline; v1 does not capture disk IOPS, so a boot disk stays at baseline). For io2, omit the baseline keys and record the provisioned figure only when one is present.
+
+`root_volume` is `aws_config` on the compute row — it is **never** its own `services[]` / cluster resource entry (`root_disk_vs_data_disk`). Estimate prices it on the same line as the instance (`estimate-infra.md` § Compute (EC2) / Elastic Beanstalk).
 
 ## 6-Criteria Rubric
 
@@ -157,9 +170,9 @@ Apply in order; first match wins:
 
 ### Example 2b: Cloud Functions (long-running, timeout exceeds Lambda limit)
 
-- GCP: `google_cloudfunctions_function` (runtime=python39, timeout=1200s)
+- GCP: `google_cloudfunctions_function` (runtime=python39, timeout=2400s)
 - Fast-path: `google_cloudfunctions_function` → Lambda (Always)
-- However, Eliminator fires: timeout 1200s > Lambda max 900s → **cannot use Lambda**
+- However, Eliminator fires: timeout 2400s > Lambda max 1800s (30 minutes) → **cannot use Lambda**
 - Eliminator overrides fast-path → falls through to rubric
 - Criterion 2 (Operational Model): Fargate (managed + can handle longer execution)
 - → **AWS: Fargate (0.5 CPU, 1 GB memory) with EventBridge trigger**

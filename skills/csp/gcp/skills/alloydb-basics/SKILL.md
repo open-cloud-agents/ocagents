@@ -1,7 +1,8 @@
 ---
 name: alloydb-basics
 metadata:
-  version: "1.0.1"
+  version: "1.0.3"
+  publisher: google
   category: Databases
 description: >-
   Manages clusters, instances, and backups for AlloyDB for PostgreSQL, and
@@ -136,7 +137,7 @@ AlloyDB:
 
 ## Supporting Links
 
--   [AlloyDB for PostgreSQL Documentation](https://docs.cloud.google.com/alloydb/docs/overview.md.txt)
+-   [AlloyDB for PostgreSQL Documentation](https://docs.cloud.google.com/alloydb/docs/overview.md)
 -   [AlloyDB Auth Proxy GitHub Repository](https://github.com/GoogleCloudPlatform/alloydb-auth-proxy)
 -   [AlloyDB Java Connector GitHub Repository](https://github.com/GoogleCloudPlatform/alloydb-java-connector)
 -   [AlloyDB Python Connector GitHub Repository](https://github.com/GoogleCloudPlatform/alloydb-python-connector)

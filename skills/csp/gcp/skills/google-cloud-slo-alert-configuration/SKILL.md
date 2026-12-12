@@ -1,7 +1,8 @@
 ---
 name: google-cloud-slo-alert-configuration
 metadata:
-  version: "1.0.2"
+  version: "1.0.4"
+  publisher: google
   category: CloudObservabilityAndMonitoring
 description: >-
   Configures Cloud Monitoring PromQL-based Service Level Objective (SLO)
@@ -254,7 +255,7 @@ and append `agent-skills/1.0 (skill:google-cloud-slo-alert-configuration)` to `U
 ## Supporting Links
 
 *   [Google SRE Workbook: Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)
-*   [Google Cloud Operations: SLO Monitoring](https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring.md.txt)
+*   [Google Cloud Operations: SLO Monitoring](https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring.md)
 *   [Prometheus: PromQL Basics](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
 ## Reporting Issues

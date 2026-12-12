@@ -3,7 +3,8 @@ name: secops-detection-engineering
 metadata:
   category: Security
   author: Google LLC
-  version: "1.2.1"
+  version: "1.2.2"
+  publisher: google
   status: published
 description: >-
   Author, validate, test, and deploy YARA-L 2.0 detection rules and evaluate
@@ -74,7 +75,6 @@ Choose **Detection Coverage Evaluation** when analyzing external intelligence to
 
 Before initiating detection engineering operations, verify tool availability in the environment:
 
-<!-- disableFinding(LINE_OVER_80) -->
 
 | Capability & Stage | Primary / Fallback Tool | Key Input Arguments | Return Values / Output |
 | :--- | :--- | :--- | :--- |

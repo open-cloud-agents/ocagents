@@ -31,14 +31,14 @@ except ImportError:
 _DOCS = 'https://docs.cloud.google.com/api-gateway/docs/'
 # LIMITS and EXTENSIONS resolve to the page for the OpenAPI version of a file.
 _PAGES = {
-    ('LIMITS', False): _DOCS + 'openapi-limitations.md.txt',
-    ('LIMITS', True): _DOCS + 'openapi-v3-limitations.md.txt',
-    ('EXTENSIONS', False): _DOCS + 'oasv2-extensions.md.txt',
-    ('EXTENSIONS', True): _DOCS + 'oasv3-extensions.md.txt',
+    ('LIMITS', False): _DOCS + 'openapi-limitations.md',
+    ('LIMITS', True): _DOCS + 'openapi-v3-limitations.md',
+    ('EXTENSIONS', False): _DOCS + 'oasv2-extensions.md',
+    ('EXTENSIONS', True): _DOCS + 'oasv3-extensions.md',
 }
 _V3_LIMITS = _PAGES[('LIMITS', True)]
-_BACKENDS = _DOCS + 'securing-backend-services.md.txt'
-_OVERVIEW = _DOCS + 'openapi-overview.md.txt'
+_BACKENDS = _DOCS + 'securing-backend-services.md'
+_OVERVIEW = _DOCS + 'openapi-overview.md'
 
 # Documented limits. The messages in _FINDINGS repeat them.
 _MAX_YAML_ALIASES = 200
@@ -65,13 +65,13 @@ _FINDINGS = {
         'Remove the port from {field} {value}, because API Gateway does not'
         ' allow custom ports in {field}.')),
     'API_KEY_IN_LOGICAL_OR': ('ERROR', 'LIMITS', (
-        'Use one requirement instead of these alternatives (logical OR),'
-        ' because API Gateway does not support alternatives when one is an API'
-        ' key.')),
+        'Put the API key in every alternative (logical OR), because API'
+        ' Gateway supports alternatives with an API key only if every'
+        ' alternative has one.')),
     'API_KEY_IN_LOGICAL_OR:oas2': ('WARNING', 'LIMITS', (
-        'Use one requirement instead of these alternatives (logical OR),'
-        ' because API Gateway does not support alternatives when one is an API'
-        ' key.')),
+        'Put the API key in every alternative (logical OR), because API'
+        ' Gateway supports alternatives with an API key only if every'
+        ' alternative has one.')),
     'OAUTH_LOGICAL_AND': ('ERROR', 'LIMITS', (
         'Keep one of the OAuth2 schemes {names} or make them alternatives,'
         ' because API Gateway does not support a logical AND of OAuth2'
@@ -499,9 +499,14 @@ class Linter:
       objects = [r for r in _list(requirements) if isinstance(r, dict)]
       alternatives = [r for r in objects if r]
       kinds = set()
+      with_api_key = 0
       for alternative in alternatives:
-        kinds.update(types.get(name) for name in alternative)
-      if len(alternatives) > 1 and 'apiKey' in kinds:
+        alternative_kinds = {types.get(name) for name in alternative}
+        kinds.update(alternative_kinds)
+        with_api_key += 'apiKey' in alternative_kinds
+      if len(alternatives) == len(objects) and (
+          0 < with_api_key < len(alternatives)
+      ):
         self._add('API_KEY_IN_LOGICAL_OR' + variant, location)
       if len(alternatives) < len(objects) and 'oauth2' in kinds:
         self._add('OPTIONAL_SECURITY_WITH_OAUTH' + variant, location)

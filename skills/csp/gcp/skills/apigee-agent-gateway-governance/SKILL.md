@@ -1,7 +1,8 @@
 ---
 name: apigee-agent-gateway-governance
 metadata:
-  version: "1.0.3"
+  version: "1.0.5"
+  publisher: google
   category: AiAndMachineLearning
 description: >-
   Stands up an Apigee API proxy that a Google Cloud Agent Gateway calls as an
@@ -63,7 +64,7 @@ succeeds while nothing arrives.
 the client-side PSC, routing, DNS and cert trust for you. There is no `gcloud`
 surface for this and no console path — it is SDK-only, at agent creation time.
 See
-[Route traffic through Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md.txt)
+[Route traffic through Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md)
 for the binding, and `references/networking-psc.md` for a worked example.
 
 **Set `GOOGLE_API_PREVENT_AGENT_TOKEN_SHARING_FOR_GCP_SERVICES: "False"` in the

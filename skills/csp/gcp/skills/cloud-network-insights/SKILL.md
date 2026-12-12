@@ -2,7 +2,8 @@
 name: cloud-network-insights
 metadata:
   category: Networking
-  version: "2.0.0"
+  version: "2.0.3"
+  publisher: google
 description: >-
   Guides and automates setup, onboarding, synthetic monitoring operations, and
   cleanup for Cloud Network Insights in Google Cloud and Broadcom AppNeta. Use
@@ -123,7 +124,7 @@ gcloud network-management network-monitoring-providers monitoring-points list \
 ## Prerequisites
 
 -   **gcloud CLI**: If `gcloud` is missing, point the user to
-    [Install the gcloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md.txt)
+    [Install the gcloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md)
     instead of installing it yourself, and give console steps until it's
     installed. The AppNeta API scripts also need `curl` and `jq`.
 -   **Authentication and Billing**: On authentication errors, ask the user to
@@ -454,13 +455,13 @@ alert policy file, path scoping, log queries, and metric queries. Always:
     model-specific guides in
     [Monitoring Point Deployment Reference](references/monitoring-point-deployment.md),
     [Broadcom Troubleshooting Monitoring Points](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/troubleshooting-section/troubleshooting.html), and
-    [Troubleshooting Cloud Network Insights](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/troubleshooting.md.txt).
+    [Troubleshooting Cloud Network Insights](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/troubleshooting.md).
 3.  **Network, Proxy, and Firewall Rules**: Verify the target environment's
     firewall, Web Proxy, custom CA certificate, and gRPC/SSL inspection bypass
     settings (`data.na1.cni.appneta.com`, `content.na1.cni.appneta.com`,
     `comms.na1.cni.appneta.com`, or `.p.` endpoints for Private Service Connect)
     against [Broadcom Firewall Configuration](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/appliance-firewall.html) and
-    [Add Monitoring Points](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/add-monitoring-points.md.txt).
+    [Add Monitoring Points](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/add-monitoring-points.md).
 
 ## 8. Before Reporting
 
@@ -477,5 +478,8 @@ alert policy file, path scoping, log queries, and metric queries. Always:
 
 ## Reference Documentation
 
--   [Google Cloud Network Insights Documentation](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/overview.md.txt)
+-   [Google Cloud Network Insights Documentation](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/overview.md)
 -   [Broadcom AppNeta for Cloud Network Insights Documentation](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA.html)
+-   [AppNeta API v4 Endpoints and Schemas](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/api/api-v4.html#appneta-api-v4-endpoints-and-schemas):
+    for calls this skill doesn't show. Before any of them that changes or
+    deletes data, get the user's explicit yes (Rule 4).
