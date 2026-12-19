@@ -6,14 +6,14 @@ This guide covers creating and deleting Network and Web Monitoring Policies
 
 ## Contents
 
--   [1. Set Up AppNeta API Access](#1-set-up-appneta-api-access): Lines 18-95
--   [2. Network Monitoring Policies](#2-network-monitoring-policies): Lines 99-164
--   [3. Web Monitoring Policies](#3-web-monitoring-policies): Lines 168-222
--   [4. Delete Policies and Monitoring Point Records](#4-delete-policies-and-monitoring-point-records): Lines 226-261
--   [5. Policy Script](#5-policy-script): Lines 265-438
-    -   [AppNeta Web UI](#appneta-web-ui): Lines 372-385
-    -   [Proxy VM](#proxy-vm): Lines 387-438
--   [6. Troubleshooting](#6-troubleshooting): Lines 442-461
+-   [1. Set Up AppNeta API Access](#1-set-up-appneta-api-access): Lines 18-110
+-   [2. Network Monitoring Policies](#2-network-monitoring-policies): Lines 114-179
+-   [3. Web Monitoring Policies](#3-web-monitoring-policies): Lines 183-237
+-   [4. Delete Policies and Monitoring Point Records](#4-delete-policies-and-monitoring-point-records): Lines 241-276
+-   [5. Policy Script](#5-policy-script): Lines 280-486
+    -   [AppNeta Web UI](#appneta-web-ui): Lines 404-417
+    -   [Proxy VM](#proxy-vm): Lines 419-486
+-   [6. Troubleshooting](#6-troubleshooting): Lines 490-509
 
 ## 1. Set Up AppNeta API Access
 
@@ -49,17 +49,24 @@ enabled in the Google Cloud console.
 
 3.  **Provider access token** in a private curl config file. The token wraps
     your Google Cloud access token and expires with it (about one hour; see
-    [Exchange tokens](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/access-appneta-api.md.txt#exchange-tokens));
+    [Exchange tokens](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/access-appneta-api.md#exchange-tokens));
     without a signed-in `gcloud` account, the command falls back to
-    Application Default Credentials. This form keeps the token out of command
-    lines and output; never run the token commands without the redirect, and
-    never print the file:
+    Application Default Credentials when configured. Passing
+    `--gcp-access-token` on stdin via
+    `--flags-file=-` (using the shell built-in `printf`) keeps the Google Cloud
+    token out of process arguments and off disk; never run the token commands
+    without the redirect, and never print the file:
 
     ```bash
-    gcloud network-management network-monitoring-providers generate-provider-access-token \
-      PROVIDER_ID --location=global --project=PROJECT_ID \
-      --gcp-access-token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)" \
-      --format="value(providerAccessToken)" \
+    GCP_TOKEN=$(gcloud auth print-access-token) || true
+    if [ -z "$GCP_TOKEN" ] && { [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ -f "${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json" ]; }; then
+      GCP_TOKEN=$(gcloud auth application-default print-access-token)
+    fi
+    [ -n "$GCP_TOKEN" ] || { echo "No Google Cloud access token." >&2; exit 1; }
+    printf -- '--gcp-access-token: "%s"\n' "$GCP_TOKEN" \
+      | gcloud network-management network-monitoring-providers generate-provider-access-token \
+          PROVIDER_ID --location=global --project=PROJECT_ID \
+          --flags-file=- --format="value(providerAccessToken)" \
       | sed 's/.*/header = "Authorization: Bearer &"/' > WORK_DIR/appneta-auth
     test -s WORK_DIR/appneta-auth || echo "No provider access token; see the gcloud error above."
     ```
@@ -72,7 +79,7 @@ enabled in the Google Cloud console.
 
     ```bash
     curl -sS --connect-timeout 10 --max-time 30 -K WORK_DIR/appneta-auth \
-      "https://APPNETA_HOST/api/v4/organization" \
+      "https://APPNETA_HOST/api/v4/organization?limit=1000" \
       | jq '.[] | select(.name == "PROJECT_ID") | {id, name, externalAccountId}'
     ```
 
@@ -82,15 +89,23 @@ enabled in the Google Cloud console.
 
 Every later call starts with the same
 `curl -sS --connect-timeout 10 --max-time 30 -K WORK_DIR/appneta-auth` options;
-add `-H "Content-Type: application/json"` when you send a body. Never add `-v`,
-`--verbose`, or `--trace`: they print the `Authorization` header. Without `jq`,
-filter the JSON with any JSON tool, such as `python3 -c`, the same way.
+add `-H "Content-Type: application/json"` when you send a body. List calls
+return only 50 items unless you add `limit` (at most 1000), so the list commands
+in this guide pass `limit=1000`, plus `orgId=ORG_ID` where the call accepts it;
+if a list returns exactly 1000 items, request `page=2` (pages start at 1), and
+so on until a page returns fewer. Never add `-v`, `--verbose`, or `--trace`:
+they print the `Authorization` header. Without `jq`, filter the JSON with any
+JSON tool, such as `python3 -c`, the same way.
 
 -   **Reference Documentation**:
-    -   [Broadcom AppNeta REST API v4 Documentation](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/api/api-v4.html):
-        Authentication headers, organization/policy/Monitoring Point ID lookup,
-        and valid `APPNETA_MP_TYPE` values.
-    -   **OpenAPI 3.0 Spec**:
+    -   [AppNeta API v4 endpoints and schemas](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/api/api-v4.html#appneta-api-v4-endpoints-and-schemas):
+        the endpoints, parameters, and request and response schemas of the
+        AppNeta API for Cloud Network Insights, for calls this guide doesn't
+        show. Before any other call that changes or deletes data, such as
+        setting the organization's Monitoring Point deletion policy, which
+        deletes records automatically, get the user's explicit yes (`SKILL.md`
+        Rule 4).
+    -   **OpenAPI 3.0 Spec** of your AppNeta host (needs the token):
         `https://APPNETA_HOST/api/openapi.json?version=v4` (or Swagger UI at
         `https://APPNETA_HOST/api/swagger/index.html#/`).
 
@@ -99,20 +114,21 @@ filter the JSON with any JSON tool, such as `python3 -c`, the same way.
 ## 2. Network Monitoring Policies
 
 1.  **Check Existing Policies**: Query `GET /api/v4/monitoringPolicy` first to
-    verify whether a policy with the target `name` already exists. The list
-    includes policies from every organization the token can access, so look
-    only at your `ORG_ID`, and pipe the response straight into the filter
-    rather than pasting it into a script, where quoting errors can silently
-    skip the check:
+    verify whether a policy with the target `name` already exists. The token
+    also sees other projects' organizations, so ask only for your `ORG_ID` and
+    filter on it again, and pipe the response straight into the filter rather
+    than pasting it into a script, where quoting errors can silently skip the
+    check:
 
     ```bash
     curl -sS --connect-timeout 10 --max-time 30 -K WORK_DIR/appneta-auth \
-      "https://APPNETA_HOST/api/v4/monitoringPolicy" \
+      "https://APPNETA_HOST/api/v4/monitoringPolicy?orgId=ORG_ID&limit=1000" \
       | jq --argjson org ORG_ID '[.[] | select(.orgId == $org) | {id, name, target}]'
     ```
 
-2.  **Create Network Monitoring Policy**: If the name isn't listed, save the
-    payload below as `WORK_DIR/POLICY_NAME.json` and send it:
+2.  **Create Network Monitoring Policy**: If the name isn't listed and the user
+    confirmed the policy target and source Monitoring Point (`SKILL.md` Rule 4),
+    save the payload below as `WORK_DIR/POLICY_NAME.json` and send it:
 
     ```bash
     curl -sS --connect-timeout 10 --max-time 30 -K WORK_DIR/appneta-auth \
@@ -136,8 +152,8 @@ filter the JSON with any JSON tool, such as `python3 -c`, the same way.
   "monitoringPointRules": [
     {
       "filterRule": {
-        "type": {
-          "values": ["APPNETA_MP_TYPE"],
+        "name": {
+          "values": ["MP_NAME"],
           "exclude": false
         }
       }
@@ -151,17 +167,16 @@ filter the JSON with any JSON tool, such as `python3 -c`, the same way.
 -   `dualEnded`: `false` (single-ended against a target IP) or `true`
     (dual-ended between two AppNeta Monitoring Points).
 -   `networkProtocol`: `"TCP"` (default) or `"UDP"`.
--   `APPNETA_MP_TYPE`: Must match the AppNeta Monitoring Point type string
-    (such as `"c50 Container"`, `"Google CE"`, or `"v35 Virtual"`; the `type`
-    field in `monitoring-points list` shows it — see
-    [Monitoring Point Types](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/api/api-v4.html#title-appneta-api_monitoring-point-types)).
--   `monitoringPointRules`: A `type` filter applies the policy to every
-    Monitoring Point of that type in the organization. To scope the policy to
-    specific Monitoring Points, such as the one the user named, filter by
-    Monitoring Point name instead:
-    `"filterRule": {"name": {"values": ["MP_NAME"], "exclude": false}}`, where
-    `MP_NAME` is the `displayName` of the Monitoring Point in `monitoring-points
-    list`.
+-   `monitoringPointRules`: Default to scoping by `name` (`MP_NAME` is the
+    Monitoring Point's `displayName` in `monitoring-points list`) so the policy
+    applies only to the intended Monitoring Point(s). Use a fleet-wide `type`
+    filter (`"filterRule": {"type": {"values": ["APPNETA_MP_TYPE"], "exclude":
+    false}}`, where `APPNETA_MP_TYPE` is the `type` string in `monitoring-points
+    list` such as `"c50 Container"` or `"Google CE"` — see
+    [Monitoring Point Types](https://techdocs.broadcom.com/us/en/ca-enterprise-software/it-operations-management/appneta-for-google-cloud-network-insights/GA/api/api-v4.html#title-appneta-api_monitoring-point-types))
+    **only** when the user explicitly requests and confirms a fleet-wide policy,
+    because it creates probe paths on every Monitoring Point of that type in the
+    organization (increasing probe traffic, per-path billing, and quota usage).
 
 --------------------------------------------------------------------------------
 
@@ -199,8 +214,8 @@ following JSON payload:
   "monitoringPointRules": [
     {
       "filterRule": {
-        "type": {
-          "values": ["APPNETA_MP_TYPE"],
+        "name": {
+          "values": ["MP_NAME"],
           "exclude": false
         }
       }
@@ -218,8 +233,8 @@ following JSON payload:
     `HTTP 400: Network Monitoring must be specified.`). The policy creates a
     `WebPath` plus a companion `NetworkPath` to the target host
     (`relatedNetworkPathId`) unless one already exists.
--   `monitoringPointRules`: To limit the policy to specific Monitoring Points,
-    use the `name` filter from Section 2.
+-   `monitoringPointRules`: Scoped by Monitoring Point `name` by default; use a
+    fleet-wide `type` filter (Section 2) only after explicit user confirmation.
 
 --------------------------------------------------------------------------------
 
@@ -302,12 +317,16 @@ TOKEN=""
 if [ "${1:-}" = "--auth-stdin" ]; then
   IFS= read -r TOKEN || true
 else
-  GCP_TOKEN=$(gcloud auth print-access-token 2>/dev/null \
-    || gcloud auth application-default print-access-token)
-  TOKEN=$(gcloud network-management network-monitoring-providers \
-    generate-provider-access-token "$PROVIDER_ID" --location=global \
-    --project="$PROJECT_ID" --gcp-access-token="$GCP_TOKEN" \
-    --format="value(providerAccessToken)")
+  GCP_TOKEN=$(gcloud auth print-access-token) || true
+  if [ -z "$GCP_TOKEN" ] && { [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ -f "${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json" ]; }; then
+    GCP_TOKEN=$(gcloud auth application-default print-access-token)
+  fi
+  [ -n "$GCP_TOKEN" ] || { echo "No Google Cloud access token." >&2; exit 1; }
+  TOKEN=$(printf -- '--gcp-access-token: "%s"\n' "$GCP_TOKEN" \
+    | gcloud network-management network-monitoring-providers \
+        generate-provider-access-token "$PROVIDER_ID" --location=global \
+        --project="$PROJECT_ID" --flags-file=- \
+        --format="value(providerAccessToken)")
 fi
 [ -n "$TOKEN" ] || { echo "No provider access token." >&2; exit 1; }
 auth() { printf 'header = "Authorization: Bearer %s"\n' "$TOKEN"; }
@@ -324,21 +343,34 @@ api() {  # api [CURL_OPTIONS...] URL: prints the response body; fails on HTTP er
   esac
 }
 
+# Paginate list endpoints because AppNeta caps each page at 1000 items.
+api_all_pages() {  # api_all_pages URL_WITHOUT_PAGE: emits each item across pages
+  local base="$1" sep="?" page=1 body count
+  [[ "$base" == *\?* ]] && sep="&"
+  while :; do
+    body=$(api "${base}${sep}limit=1000&page=${page}") || return 1
+    count=$(printf '%s\n' "$body" | jq -e 'if type == "array" then length else error end') || return 1
+    printf '%s\n' "$body" | jq -c '.[]' || return 1
+    [ "$count" -lt 1000 ] && break
+    page=$((page + 1))
+  done
+}
+
 # This project's organization; the token can see one organization per project.
-ORG_ID=$(api "$API/organization" \
-  | jq -e --arg p "$PROJECT_ID" 'first(.[] | select(.name == $p) | .id)') \
+ORG_ID=$(api_all_pages "$API/organization" \
+  | jq -es --arg p "$PROJECT_ID" 'first(.[] | select(.name == $p) | .id)') \
   || { echo "Could not find the AppNeta organization for $PROJECT_ID." >&2; exit 1; }
 echo "AppNeta organization for $PROJECT_ID: $ORG_ID"
 
 list_policies() {  # list_policies: this organization's policies (id, name, target)
-  api "$API/monitoringPolicy" \
-    | jq -c --argjson org "$ORG_ID" '.[] | select(.orgId == $org) | {id, name, target}'
+  api_all_pages "$API/monitoringPolicy?orgId=$ORG_ID" \
+    | jq -c --argjson org "$ORG_ID" 'select(.orgId == $org) | {id, name, target}'
 }
 
 policy_ids() {  # policy_ids NAME: IDs of the policies with that name in this organization
-  api "$API/monitoringPolicy" \
+  api_all_pages "$API/monitoringPolicy?orgId=$ORG_ID" \
     | jq -r --argjson org "$ORG_ID" --arg n "$1" \
-        '.[] | select(.orgId == $org and .name == $n) | .id'
+        'select(.orgId == $org and .name == $n) | .id'
 }
 
 create_policy() {  # create_policy NAME TARGET MP_NAME network|web
@@ -386,54 +418,70 @@ AppNeta web UI (get `PROJECT_NUMBER` with `gcloud projects describe PROJECT_ID
 
 ### Proxy VM
 
-Use this only after the user picks it (`SKILL.md` Rule 6). Their choice
+Use this only after the user picks it (`SKILL.md` Rules 4 and 6). Their choice
 approves a small billable VM and a firewall rule that allows SSH only from
-Identity-Aware Proxy. The token is minted in your environment and reaches the
-VM only on standard input, so never put it in a command argument, file,
-startup script, metadata, or the serial console.
+Identity-Aware Proxy (requires `roles/compute.instanceAdmin.v1`,
+`roles/compute.securityAdmin`, and `roles/iap.tunnelResourceAccessor`). The
+token is minted in your environment and reaches the VM only on standard input,
+so never put it in a command argument, file, startup script, metadata, or the
+serial console.
 
-1.  Create the VM with outbound internet access, no service account, and `jq`,
-    plus the IAP-only SSH rule:
+1.  Pick an unused VM/tag name (`PROXY_VM`, for example `cni-proxy-<suffix>`,
+    verified against `instances list` and `firewall-rules list`), then create
+    the VM with `block-project-ssh-keys=true` (so `gcloud compute ssh` never
+    writes a persistent key to project-wide `ssh-keys` metadata), no service
+    account, and `jq`, plus the IAP-only SSH rule (add `--no-address` if the
+    subnet uses Cloud NAT or forbids external IPs):
 
     ```bash
-    gcloud compute instances create cni-proxy --project=PROJECT_ID --zone=ZONE \
+    gcloud compute instances create PROXY_VM --project=PROJECT_ID --zone=ZONE \
       --machine-type=e2-small --image-family=debian-12 \
       --image-project=debian-cloud --network=NETWORK --subnet=SUBNET \
-      --tags=cni-proxy --no-service-account --no-scopes \
-      --metadata=startup-script='export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get -o DPkg::Lock::Timeout=300 install -y jq'
-    gcloud compute firewall-rules create cni-proxy-iap-ssh --project=PROJECT_ID \
+      --tags=PROXY_VM --no-service-account --no-scopes \
+      --metadata=block-project-ssh-keys=true,startup-script='export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get -o DPkg::Lock::Timeout=300 install -y jq'
+    gcloud compute firewall-rules create PROXY_VM-iap-ssh --project=PROJECT_ID \
       --network=NETWORK --direction=INGRESS --allow=tcp:22 \
-      --source-ranges=35.235.240.0/20 --target-tags=cni-proxy
+      --source-ranges=35.235.240.0/20 --target-tags=PROXY_VM
     ```
 
-2.  Copy the filled-in script (it holds no tokens), wait up to 3 minutes for
-    the startup script to install `jq` (if it's still missing, read the VM's
-    serial port output and tell the user), then run the script with the token
-    on standard input:
+2.  Copy the filled-in script (it holds no tokens) using a temporary key file in
+    `WORK_DIR` with a 15-minute expiry, wait up to 3 minutes for the startup
+    script to install `jq` (if it's still missing, read the VM's serial port
+    output and tell the user), then mint the token via `--flags-file=-` and run
+    the script with the token on standard input. If SSH/IAP or script execution
+    fails (for example, missing `roles/iap.tunnelResourceAccessor`), stop and
+    ask the user whether to delete `PROXY_VM` and `PROXY_VM-iap-ssh` immediately
+    so they aren't left orphaned:
 
     ```bash
-    gcloud compute scp WORK_DIR/cni-policies.sh cni-proxy:~ --zone=ZONE \
-      --project=PROJECT_ID --tunnel-through-iap --quiet
-    gcloud compute ssh cni-proxy --zone=ZONE --project=PROJECT_ID \
-      --tunnel-through-iap --quiet \
+    gcloud compute scp WORK_DIR/cni-policies.sh PROXY_VM:~ --zone=ZONE \
+      --project=PROJECT_ID --tunnel-through-iap \
+      --ssh-key-file=WORK_DIR/proxy_key --ssh-key-expire-after=15m --quiet
+    gcloud compute ssh PROXY_VM --zone=ZONE --project=PROJECT_ID \
+      --tunnel-through-iap --ssh-key-file=WORK_DIR/proxy_key \
+      --ssh-key-expire-after=15m --quiet \
       --command='for i in $(seq 1 36); do command -v jq && break; sleep 5; done; command -v jq'
-    gcloud network-management network-monitoring-providers \
-      generate-provider-access-token PROVIDER_ID --location=global \
-      --project=PROJECT_ID \
-      --gcp-access-token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)" \
-      --format="value(providerAccessToken)" \
-      | gcloud compute ssh cni-proxy --zone=ZONE --project=PROJECT_ID \
-          --tunnel-through-iap --quiet --command='bash cni-policies.sh --auth-stdin'
+    GCP_TOKEN=$(gcloud auth print-access-token)
+    [ -n "$GCP_TOKEN" ] || { echo "No Google Cloud access token." >&2; exit 1; }
+    printf -- '--gcp-access-token: "%s"\n' "$GCP_TOKEN" \
+      | gcloud network-management network-monitoring-providers \
+          generate-provider-access-token PROVIDER_ID --location=global \
+          --project=PROJECT_ID --flags-file=- \
+          --format="value(providerAccessToken)" \
+      | gcloud compute ssh PROXY_VM --zone=ZONE --project=PROJECT_ID \
+          --tunnel-through-iap --ssh-key-file=WORK_DIR/proxy_key \
+          --ssh-key-expire-after=15m --quiet \
+          --command='bash cni-policies.sh --auth-stdin'
     ```
 
-3.  In your final summary, ask whether to delete the VM and its firewall rule
-    or keep them for later policy changes, and delete them only after the user
-    answers:
+3.  In your final summary, ask whether to delete `PROXY_VM` and
+    `PROXY_VM-iap-ssh` or keep them for later policy changes, and delete them
+    only after the user explicitly confirms (`SKILL.md` Rule 4):
 
     ```bash
-    gcloud compute instances delete cni-proxy --zone=ZONE --project=PROJECT_ID \
+    gcloud compute instances delete PROXY_VM --zone=ZONE --project=PROJECT_ID \
       --quiet
-    gcloud compute firewall-rules delete cni-proxy-iap-ssh --project=PROJECT_ID \
+    gcloud compute firewall-rules delete PROXY_VM-iap-ssh --project=PROJECT_ID \
       --quiet
     ```
 

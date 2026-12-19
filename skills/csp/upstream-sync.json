@@ -35,9 +35,9 @@
         "plugins/aws-agents/skills/agents-pay/requirements.txt",
         "skills/specialized-skills/serverless-skills/processing-s3-uploads-with-step-functions/scripts/requirements.txt"
       ],
-      "last_synced_commit": "e62ada690e3adf340a4cccb3b20204721e4b54d2",
-      "last_synced_date": "2026-11-26T06:14:28Z",
-      "commit_message": "feat(aws-context): add opt-in Claude Code hooks and wait for approval before writes (#782)"
+      "last_synced_commit": "2811a318fb6df2d47f7c39f0126e1937d3ed64ec",
+      "last_synced_date": "2026-12-18T17:00:42Z",
+      "commit_message": "feat(operations-skills): add aws-systems-manager skill (#1012)"
     },
     "azure": {
       "name": "Microsoft Azure",
@@ -58,9 +58,9 @@
       "preserve_files": [
         "README.md"
       ],
-      "last_synced_commit": "9b16b5c7c7716949c83fc4bbdc448e0ada7f93a3",
-      "last_synced_date": "2026-11-09T00:06:15Z",
-      "commit_message": "2026-11-08 02:42 - Generate skills from docs (code: ADO/main, target: GitHub/main) (#83)"
+      "last_synced_commit": "4b93b1c4f5b4e0af1b3f04d121d25c7a3931335b",
+      "last_synced_date": "2026-12-15T06:25:32Z",
+      "commit_message": "2026-12-15 06:18 - Generate skills from docs (code: ADO/main, target: GitHub/main) (#86)"
     },
     "gcp": {
       "name": "Google Cloud Platform (GCP)",
@@ -83,9 +83,9 @@
         "skills/agent-platform-tuning/references/requirements.txt",
         "skills/cloud-trace-querying/scripts/requirements.txt"
       ],
-      "last_synced_commit": "c413c1fdc1714f2e4ae44a449b9744348197119c",
-      "last_synced_date": "2026-11-26T03:45:04Z",
-      "commit_message": "Add Google Home Developer plugin package."
+      "last_synced_commit": "4f45609398939b38c39045e4c1d0a184b99838ac",
+      "last_synced_date": "2026-12-19T00:08:15Z",
+      "commit_message": "No public description"
     }
   }
 }
