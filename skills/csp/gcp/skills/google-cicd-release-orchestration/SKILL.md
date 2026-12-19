@@ -1,7 +1,8 @@
 ---
 name: google-cicd-release-orchestration
 metadata:
-  version: "1.0.0"
+  version: "1.0.3"
+  publisher: google
   category: DevOps
 description: >-
   Use this skill when you need to design Cloud Deploy delivery pipelines or manage releases for applications deploying to Cloud Run or Google Kubernetes Engine (GKE). This skill encodes best practices for multi-environment deployment, deployment strategies (like canary), and release management (including rollbacks and automations). Always activate this skill for these tasks to ensure robust and consistent configuration.
@@ -30,7 +31,7 @@ Ensure the following prerequisites are satisfied before executing live commands
 (auto-populated values from `deployment-config.json` take precedence):
 
 *   **CLI & Billing**: Install the
-    [Google Cloud SDK](https://docs.cloud.google.com/sdk/docs/install.md.txt)
+    [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md)
     (`gcloud`, `skaffold`, plus `kubectl` for GKE) and attach an active
     **billing account** to the target project.
 *   **Authentication & Project**: Authenticate via `gcloud auth login` and
@@ -123,7 +124,7 @@ user strictly for any information still missing:
 ### Step 4: Validate the clouddeploy.yaml file
 
 Ensure that the `clouddeploy.yaml` file is valid. See
-https://docs.cloud.google.com/deploy/docs/config-files.md.txt for the schema.
+https://docs.cloud.google.com/deploy/docs/config-files.md for the schema.
 
 ### Step 5: Create the delivery pipeline
 
@@ -206,7 +207,7 @@ defined before they can be referenced in the `DeliveryPipeline`.
 ### Step 2: Validate the clouddeploy.yaml file
 
 Ensure that the `clouddeploy.yaml` file is valid. See
-https://docs.cloud.google.com/deploy/docs/config-files.md.txt for the schema.
+https://docs.cloud.google.com/deploy/docs/config-files.md for the schema.
 
 ### Step 3: Apply the pipeline changes
 
@@ -269,7 +270,7 @@ gcloud deploy releases create release-$DATE-$TIME --delivery-pipeline=<DELIVERY_
 located.
 
 Reference documentation for `gcloud deploy releases create`:
-https://docs.cloud.google.com/sdk/gcloud/reference/deploy/releases/create.md.txt.
+https://docs.cloud.google.com/sdk/gcloud/reference/deploy/releases/create.
 
 ### Promote a release
 
@@ -288,7 +289,7 @@ gcloud deploy promote --release=<RELEASE_ID> --delivery-pipeline=<DELIVERY_PIPEL
 `<RELEASE_ID>-to-<TARGET_ID>`.
 
 Reference documentation for `gcloud deploy releases promote`:
-https://docs.cloud.google.com/sdk/gcloud/reference/deploy/releases/promote.md.txt.
+https://docs.cloud.google.com/sdk/gcloud/reference/deploy/releases/promote.
 
 ### Monitor a release
 

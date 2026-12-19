@@ -1,7 +1,8 @@
 ---
 name: cloud-monitoring-promql-query
 metadata:
-  version: "1.0.1"
+  version: "1.0.3"
+  publisher: google
   category: CloudObservabilityAndMonitoring
 description: >-
   Generates valid PromQL queries from Cloud Monitoring metric descriptors and
@@ -201,5 +202,5 @@ python3 -c "import promql_parser" || pip install promql-parser
 
 *   [Cloud Monitoring PromQL Basic Aggregations Reference](references/basic_aggregations.md)
 *   [Cloud Monitoring PromQL Error Recovery Guide](references/promql_error_recovery.md)
-*   [Cloud Monitoring PromQL Documentation](https://docs.cloud.google.com/monitoring/promql.md.txt)
-*   [Cloud Monitoring Monitored Resource Types Reference](https://docs.cloud.google.com/monitoring/api/resources.md.txt)
+*   [Cloud Monitoring PromQL Documentation](https://docs.cloud.google.com/monitoring/promql.md)
+*   [Cloud Monitoring Monitored Resource Types Reference](https://docs.cloud.google.com/monitoring/api/resources.md)
