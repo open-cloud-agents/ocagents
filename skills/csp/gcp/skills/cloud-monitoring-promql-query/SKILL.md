@@ -1,7 +1,8 @@
 ---
 name: cloud-monitoring-promql-query
 metadata:
-  version: "1.0.1"
+  version: "1.0.4"
+  publisher: google
   category: CloudObservabilityAndMonitoring
 description: >-
   Generates valid PromQL queries from Cloud Monitoring metric descriptors and
@@ -129,10 +130,22 @@ visualized.
         % or Memory limit utilization) across resource instances. Instead, keep
         them unaggregated (raw metric), group by instance, or wrap in `topk(30,
         avg_over_time(...))`.
-    *   **State Label Filtering (CRITICAL)**: Only the metrics
+    *   **State Label Filtering (CRITICAL)**: Always filter
         `agent.googleapis.com/memory/percent_used` and
-        `agent.googleapis.com/disk/percent_used` require `{state!="free"}`. Do
-        **NOT** filter by `{state="used"}`.
+        `agent.googleapis.com/disk/percent_used` on the `state` label so
+        individual states are not mixed together:
+        *   For `agent.googleapis.com/memory/percent_used` (states: `buffered`,
+            `cached`, `free`, `slab`, `used`), filter with `{state="used"}` to
+            measure active non-cache process memory and avoid false-positive
+            alerts from reclaimable Linux page cache (`buffered`, `cached`,
+            `slab`), which is routinely 90–99% on healthy VMs. Do NOT use
+            `{state!="free"}` for Linux memory utilization.
+        *   For `agent.googleapis.com/disk/percent_used` (states: `free`,
+            `used`, `reserved`, where `used` is
+            `used / (free + used + reserved)`), filter with `{state="used"}` for
+            active disk utilization, or `{state="free"}` (or
+            `sum(...) by (instance_id, device)` over `{state!="free"}`) to
+            measure available headroom or combined `used` + `reserved` space.
 
 ### Format & Validate Query
 
@@ -201,5 +214,5 @@ python3 -c "import promql_parser" || pip install promql-parser
 
 *   [Cloud Monitoring PromQL Basic Aggregations Reference](references/basic_aggregations.md)
 *   [Cloud Monitoring PromQL Error Recovery Guide](references/promql_error_recovery.md)
-*   [Cloud Monitoring PromQL Documentation](https://docs.cloud.google.com/monitoring/promql.md.txt)
-*   [Cloud Monitoring Monitored Resource Types Reference](https://docs.cloud.google.com/monitoring/api/resources.md.txt)
+*   [Cloud Monitoring PromQL Documentation](https://docs.cloud.google.com/monitoring/promql.md)
+*   [Cloud Monitoring Monitored Resource Types Reference](https://docs.cloud.google.com/monitoring/api/resources.md)

@@ -1,7 +1,8 @@
 ---
 name: datalineage-bigquery-asset-impact-analysis
 metadata:
-  version: "1.0.2"
+  version: "1.0.4"
+  publisher: google
   category: BigDataAndAnalytics
 description: >-
   Analyzes the downstream impact (blast radius) using data lineage on Google Cloud when a BigQuery table or view is broken, stale, or modified.
@@ -141,6 +142,6 @@ Present your findings clearly to the user using the following structure:
 
 ## External Documentation
 
--   [Knowledge Catalog Data Lineage Documentation](https://cloud.google.com/dataplex/docs/about-data-lineage)
--   [Use the Data Lineage MCP server](https://docs.cloud.google.com/dataplex/docs/use-lineage-mcp)
--   [Knowledge Catalog Data Lineage API Reference](https://cloud.google.com/dataplex/docs/reference/data-lineage/rest)
+-   [Knowledge Catalog Data Lineage Documentation](https://docs.cloud.google.com/knowledge-catalog/docs/about-data-lineage.md)
+-   [Use the Data Lineage MCP server](https://docs.cloud.google.com/knowledge-catalog/docs/use-lineage-mcp.md)
+-   [Knowledge Catalog Data Lineage API Reference](https://docs.cloud.google.com/knowledge-catalog/docs/reference/data-lineage/rest.md)

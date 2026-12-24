@@ -9,13 +9,15 @@ description: >-
   completion and collects per-device outputs and logs. Use when running a
   binary or test suite on remote devices without an interactive connection.
   Don't use it for interactive device reservations, adb tunnels or screen
-  streaming (use developer-device-platform-basics), or for local devices.
+  streaming (use developer-device-platform-device-streaming), or for local
+  devices.
 metadata:
-  version: "1.0.0"
+  version: "1.0.3"
+  publisher: google
   category: CloudInfrastructureAndServices
 ---
 
-# Developer Device Platform: Device Run
+# Developer Device Platform Device Run
 
 Device Run executes a job on remote DDP devices and returns its artifacts (logs,
 pulled files) to a Cloud Storage bucket. One session fans out to one job per
@@ -31,8 +33,8 @@ The user wants to...                                       | Use
 :--------------------------------------------------------- | :--
 Run a native binary or shell script on remote devices      | This skill (`android-executable`)
 Run an Android instrumentation test APK on remote devices  | This skill (`instrumentation`)
-Reserve a device, connect with adb, stream the screen      | `developer-device-platform-basics`
-Extend or cancel an interactive device lease               | `developer-device-platform-basics`
+Reserve a device, connect with adb, stream the screen      | `developer-device-platform-device-streaming`
+Extend or cancel an interactive device lease               | `developer-device-platform-device-streaming`
 Work with a device connected over USB                      | Neither (not DDP)
 
 The setup below is complete; this skill doesn't depend on another skill for
@@ -42,17 +44,18 @@ authentication, project selection or API enablement.
 
 For interactive use (reserve a device, adb, screen streaming, leases):
 
-*   **If `developer-device-platform-basics` is installed:** do not submit a
-    Device Run session; switch to `developer-device-platform-basics`, and note
-    that interactive reservations are also billed to the active project.
-*   **If `developer-device-platform-basics` is not installed:** reply in a
-    single message **without calling any tools** (no commands, searches, file
-    reads or scheduling), then stop:
+*   **If `developer-device-platform-device-streaming` is installed:** do not
+    submit a Device Run session; switch to
+    `developer-device-platform-device-streaming`, and note that interactive
+    reservations are also billed to the active project.
+*   **If `developer-device-platform-device-streaming` is not installed:** reply
+    in a single message **without calling any tools** (no commands, searches,
+    file reads or scheduling), then stop:
     1.  Say that Device Run is for non-interactive batch jobs, so you will not
         submit a Device Run session.
     2.  Point the user to an interactive Device Streaming reservation with the
-        `developer-device-platform-basics` skill (or
-        https://docs.cloud.google.com/device-streaming/docs/overview.md.txt),
+        `developer-device-platform-device-streaming` skill (or
+        https://docs.cloud.google.com/device-streaming/docs/overview.md),
         and suggest installing the skill.
     3.  Warn that an interactive reservation is also billed to the active
         Google Cloud project.
@@ -62,7 +65,7 @@ For interactive use (reserve a device, adb, screen streaming, leases):
 Prefer this skill and `gcloud beta device-run ... --help` over broad web
 searches for Device Run syntax. If `gcloud` or the `beta` component is not
 installed, fall back to the official documentation at
-https://docs.cloud.google.com/developer-device-platform/device-run.md.txt and
+https://docs.cloud.google.com/developer-device-platform/device-run.md and
 https://docs.cloud.google.com/sdk/gcloud/reference/beta/device-run. For dry
 runs, show the commands instead of running them.
 
@@ -85,7 +88,7 @@ do not install or update software without the user's approval.
     ```
 
     If gcloud is missing, point the user to
-    https://docs.cloud.google.com/sdk/docs/install-sdk.md.txt. If the `beta`
+    https://docs.cloud.google.com/sdk/docs/install-sdk.md. If the `beta`
     component or the Device Run commands are missing, **ask the user** before
     running `gcloud components install beta` or `gcloud components update`.
 
@@ -129,7 +132,7 @@ do not install or update software without the user's approval.
     `roles/serviceusage.serviceUsageConsumer` and `roles/viewer` on the
     project. To read inputs from a bucket in another project, grant the DDP
     service agent `roles/storage.objectViewer` on that bucket (see
-    https://docs.cloud.google.com/developer-device-platform/device-run/share-storage.md.txt).
+    https://docs.cloud.google.com/developer-device-platform/device-run/share-storage.md).
 
 7.  **Bucket**: Sessions store inputs and outputs in Cloud Storage. Without
     `--bucket-name`, gcloud uses or creates `gs://${PROJECT_ID}-devicerun`.

@@ -60,11 +60,11 @@ Read these first when something is broken.
     `bigquery.googleapis.com`, the call is denied. See the "Hostname Matrix"
     section.
 
-4.  **Manual registration is not supported in `us` or `eu` multi-region
-    locations.** `us` and `eu` are read-only roll-up discovery locations for
-    automatically registered Gemini Enterprise components and standalone skills.
-    Always register `Service` entries and `Binding` resources in a specific
-    region (e.g., `us-central1`, `europe-west1`) or `global`.
+4.  **Manual registration is supported in regions, `us`/`eu` multi-regions, and
+    `global` locations.** `us` and `eu` are not read-only roll-up locations:
+    you can register `Service` and `Binding` entries in regions (e.g.,
+    `us-central1`, `europe-west1`), `us`/`eu` multi-regions, or `global`
+    (standalone skills support only `global`, `us`, and `eu`).
 
 5.  **Two predefined IAM roles control the registry itself**:
 
@@ -448,8 +448,8 @@ gcloud agent-registry services delete AGENT_NAME \
 
 -   **Agent in another project missing from central registry**: automatic
     registration only discovers workloads inside the governance project. Manually
-    register cross-project agents with `gcloud agent-registry services create` in
-    the governance project (never in `us` or `eu`).
+    register cross-project agents with `gcloud agent-registry services create`
+    in the governance project (supported region, `us`/`eu`, or `global`).
 -   **Agent appears in `services list` but not `agents list`**: wrong spec type at
     creation (`--agent-spec-type=a2a-agent-card` or `--agent-spec-type=no-spec`
     required).
@@ -550,7 +550,7 @@ gcloud agent-registry services delete SERVER_NAME --project=PROJECT_ID --locatio
     (see `references/policies.md` and BKI #39).
 -   **Tool spec rejected or stale**: re-run `services update
     --mcp-server-spec-content=toolspec.json` (`<= 10 KB`, no `@`) after tool
-    changes; never register manually in `us` or `eu`.
+    changes in your target region, `us`/`eu` multi-region, or `global`.
 
 Sources: `docs.cloud.google.com/agent-registry/register-mcp-servers`,
 `docs.cloud.google.com/agent-registry/manage-mcp-tools`,
@@ -847,8 +847,8 @@ Source: `docs.cloud.google.com/iam/docs/roles-permissions/iap`.
 
 | Symptom                            | Likely cause                     | Where to check                       |
 | ---------------------------------- | -------------------------------- | ------------------------------------ |
-| `services create` fails: "manual   | Used `--location=us` or          | Switch to a region (e.g.             |
-: registration not supported"        : `--location=eu` (multi-regions)  : `us-central1`) or `global`           :
+| `services create` fails:           | Unsupported region name          | Use a supported region (e.g.         |
+: unsupported location               : `--location` value               : `us-central1`), `us`/`eu`, `global`  :
 | `services create` succeeds but     | Wrong `*-spec-type`.             | Re-create with the correct           |
 : resource missing from `endpoints   : `--endpoint-spec-type=no-spec`   : spec-type, or check `services list`  :
 : list`                              : produces an `Endpoint`.          :                                      :
@@ -965,34 +965,34 @@ gcloud iap web get-iam-policy \
 Spec size cap: **10 KB** for `--mcp-server-spec-content` and
 `--agent-spec-content` (pass plain file path without `@`).
 
-Manual registration locations: any region or `global`. **Not** `us` or `eu`.
+Manual registration: supported regions, `us`/`eu` multi-regions, or `global`.
 
 --------------------------------------------------------------------------------
 
 ## Source Index
 
 -   Agent Registry overview:
-    <https://docs.cloud.google.com/agent-registry/overview.md.txt>
+    <https://docs.cloud.google.com/agent-registry/overview.md>
 -   Agent Registry concepts:
-    <https://docs.cloud.google.com/agent-registry/concepts.md.txt>
+    <https://docs.cloud.google.com/agent-registry/concepts.md>
 -   Register agents (manual):
-    <https://docs.cloud.google.com/agent-registry/register-agents.md.txt>
--   Manage agents: <https://docs.cloud.google.com/agent-registry/manage-agents.md.txt>
+    <https://docs.cloud.google.com/agent-registry/register-agents.md>
+-   Manage agents: <https://docs.cloud.google.com/agent-registry/manage-agents.md>
 -   Register MCP servers:
-    <https://docs.cloud.google.com/agent-registry/register-mcp-servers.md.txt>
+    <https://docs.cloud.google.com/agent-registry/register-mcp-servers.md>
 -   Manage MCP servers/tools:
-    <https://docs.cloud.google.com/agent-registry/manage-mcp-tools.md.txt>
+    <https://docs.cloud.google.com/agent-registry/manage-mcp-tools.md>
 -   Register endpoints:
-    <https://docs.cloud.google.com/agent-registry/register-endpoints.md.txt>
+    <https://docs.cloud.google.com/agent-registry/register-endpoints.md>
 -   Manage endpoints:
-    <https://docs.cloud.google.com/agent-registry/manage-endpoints.md.txt>
+    <https://docs.cloud.google.com/agent-registry/manage-endpoints.md>
 -   Agent Registry MCP server:
-    <https://docs.cloud.google.com/agent-registry/use-agentregistry-mcp.md.txt>
+    <https://docs.cloud.google.com/agent-registry/use-agentregistry-mcp.md>
 -   Govern (Gemini Enterprise Agent Platform):
-    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-registry.md.txt>
--   IAP for agents: <https://docs.cloud.google.com/iap/docs/agent-overview.md.txt>
--   IAP IAM roles: <https://docs.cloud.google.com/iam/docs/roles-permissions/iap.md.txt>
+    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-registry.md>
+-   IAP for agents: <https://docs.cloud.google.com/iap/docs/agent-overview.md>
+-   IAP IAM roles: <https://docs.cloud.google.com/iam/docs/roles-permissions/iap.md>
 -   Configure IAM policies (IAP egressor examples):
-    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/configure-iam-policies.md.txt>
+    <https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/configure-iam-policies.md>
 -   Regional service endpoint hostname formats:
-    <https://docs.cloud.google.com/docs/security/compliance/restrict-endpoint-usage.md.txt>
+    <https://docs.cloud.google.com/docs/security/compliance/restrict-endpoint-usage.md>

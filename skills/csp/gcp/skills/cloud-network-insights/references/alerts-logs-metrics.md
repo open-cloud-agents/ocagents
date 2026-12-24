@@ -7,16 +7,16 @@ logs, and path performance metrics. Follow the rules in
 ## Contents
 
 -   [1. Alarm and Event Logs](#1-alarm-and-event-logs): Lines 14-41
--   [2. Alert Policy File](#2-alert-policy-file): Lines 43-96
--   [3. Scope to One Path or Target](#3-scope-to-one-path-or-target): Lines 98-120
--   [4. Path Metrics in Cloud Monitoring](#4-path-metrics-in-cloud-monitoring): Lines 122-176
+-   [2. Alert Policy File](#2-alert-policy-file): Lines 43-98
+-   [3. Scope to One Path or Target](#3-scope-to-one-path-or-target): Lines 100-122
+-   [4. Path Metrics in Cloud Monitoring](#4-path-metrics-in-cloud-monitoring): Lines 124-190
 
 ## 1. Alarm and Event Logs
 
 Path and Monitoring Point alarms and events reach Cloud Logging as two logs on
 `resource.type` `networkmanagement.googleapis.com/NetworkPath`, `.../WebPath`,
 or `.../MonitoringPoint` (fields:
-[Set up logging](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/set-up-logging.md.txt)).
+[Set up logging](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/set-up-logging.md)).
 
 -   **`insights_alarm`**: `jsonPayload` has `alarm_id`, `state` (`RAISED`,
     `UPDATED`, `CLEARED`), `alarm_severity` (`CRITICAL`, `MAJOR`, `MINOR`,
@@ -44,11 +44,13 @@ or `.../MonitoringPoint` (fields:
 
 Save this log-match policy as `POLICY_FILE`, fill in the placeholders (for
 `FILTER`, a console template filter below, scoped as in section 3 if needed),
-and run `gcloud monitoring policies create --project=PROJECT_ID
---policy-from-file=POLICY_FILE` (to delete it, follow `SKILL.md` Rule 4 and run
-`gcloud monitoring policies delete POLICY_ID --project=PROJECT_ID --quiet`). It
-opens an incident when a new entry matches the filter (see
-[Set up alerts and notifications](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/set-up-alerts.md.txt)):
+confirm the policy name, filter, and notification channels with the user
+(`SKILL.md` Rule 4), and run `gcloud monitoring policies create
+--project=PROJECT_ID --policy-from-file=POLICY_FILE` (to delete it, confirm
+first per `SKILL.md` Rule 4 and run `gcloud monitoring policies delete
+POLICY_ID --project=PROJECT_ID --quiet`). It opens an incident when a new entry
+matches the filter (see
+[Set up alerts and notifications](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/set-up-alerts.md)):
 
 ```json
 {
@@ -144,19 +146,31 @@ labels `resource_container`, `location`, `network_monitoring_provider_id`, and
 Metric labels include `destination`, `source_monitoring_point_display_name`,
 and `monitoring_policy_display_name`; `metric.labels.destination = "TARGET"`
 selects every path to a target without ID lookups. Full lists and charts:
-[Monitoring metrics](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/monitoring-metrics.md.txt),
-[networkmanagement metrics](https://docs.cloud.google.com/monitoring/api/metrics_gcp_i_o.md.txt#networkmanagement),
-[View dashboards](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/view-dashboards.md.txt).
+[Monitoring metrics](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/monitoring-metrics.md),
+[networkmanagement metrics](https://docs.cloud.google.com/monitoring/api/metrics_gcp_i_o.md#networkmanagement),
+[View dashboards](https://docs.cloud.google.com/network-intelligence-center/docs/cloud-network-insights/view-dashboards.md).
 
 Query one metric type per `projects.timeSeries.list` call (GNU `date`; `-K`
-keeps the access token out of the process list, and the token falls back to
-`gcloud auth print-access-token` if Application Default Credentials aren't set
-up):
+keeps the access token out of the process list; `X-Goog-User-Project:
+PROJECT_ID` sets the quota project needed for user Application Default
+Credentials—requiring `roles/serviceusage.serviceUsageConsumer` on
+`PROJECT_ID`—and is omitted when falling back to `gcloud auth
+print-access-token` so least-privilege `roles/monitoring.viewer` callers aren't
+blocked with `HTTP 403`; if service-account Application Default Credentials
+without `serviceusage.services.use` return `HTTP 403`, drop the header or use
+`gcloud auth print-access-token`):
 
 ```bash
-GCP_TOKEN=$(gcloud auth application-default print-access-token 2>/dev/null || gcloud auth print-access-token) &&
+USER_PROJ_HDR=()
+if { [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ -f "${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json" ]; } \
+  && GCP_TOKEN=$(gcloud auth application-default print-access-token); then
+  USER_PROJ_HDR=(-H "X-Goog-User-Project: PROJECT_ID")
+else
+  GCP_TOKEN=$(gcloud auth print-access-token)
+fi &&
 curl -sS -G --connect-timeout 10 --max-time 30 \
   "https://monitoring.googleapis.com/v3/projects/PROJECT_ID/timeSeries" \
+  "${USER_PROJ_HDR[@]}" \
   -K <(printf 'header = "Authorization: Bearer %s"\n' "$GCP_TOKEN") \
   --data-urlencode 'filter=metric.type = "networkmanagement.googleapis.com/insights/network/total/loss_percent" AND resource.labels.path_id = "PATH_ID"' \
   --data-urlencode "interval.startTime=$(date -u -Iseconds -d '-6 hours')" \

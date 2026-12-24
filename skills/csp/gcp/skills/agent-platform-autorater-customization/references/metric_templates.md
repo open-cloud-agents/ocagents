@@ -15,7 +15,7 @@ before it was added.
     (line 311)
 -   [Step-based metric: claim faithfulness](#step-based-metric-claim-faithfulness)
     (line 419)
--   [Sources](#sources) (line 574)
+-   [Sources](#sources) (line 587)
 
 ## How to use these templates
 
@@ -41,10 +41,10 @@ plus faithfulness for "is what it said true").
 ```python
 from agentplatform import types
 
-PROJECT = "my-project"  # EDIT: your project ID
-LOCATION = "global"
-# LLMMetric needs the full resource name; short names fail with 400.
-JUDGE = f"projects/{PROJECT}/locations/{LOCATION}/publishers/google/models/gemini-4-hydrogen"
+# No location in the judge name: the service runs the judge in the client's
+# location (`run_metrics.py --location`) or its US/EU multi-region, so case data
+# stays inside the user's boundary.
+JUDGE = "publishers/google/models/gemini-4-hydrogen"
 ```
 
 Cases are EvalCase-shaped JSONL lines with `eval_case_id`, `prompt`,
@@ -532,7 +532,7 @@ METRICS["faithfulness"] = lambda: types.StepBasedLLMMetric(
 
 ```shell
 python3 scripts/run_metrics.py --cases cases.jsonl --metrics_file metrics.py \
-    --metrics faithfulness --project my-project --location global \
+    --metrics faithfulness --project my-project --location us-central1 \
     --out results/faithfulness_v1.json
 ```
 
@@ -540,24 +540,37 @@ How the parts fit:
 
 -   The preprocessor keeps what the judge needs and trims long tool results from
     both ends.
--   To grade one sub-agent, keep the user's messages, the hand-offs to it and
-    the events whose `author` is that agent. Keep the hand-offs: without them
-    the judge can't tell whether the agent was called at all. In `preprocess`,
-    filter each turn's events before anything else:
+-   To grade one sub-agent, keep the user's messages, the hand-offs to it, the
+    `system` events and the events whose `author` is that agent. Keep the
+    hand-offs: without them the judge can't tell whether the agent was called
+    at all. Keep `system` events: tool crashes are logged there, and without
+    them a crash looks like a normal stop. A hand-off can follow text in the
+    same event, so check every part. In `preprocess`, define `AGENT` and
+    `is_handoff` above the turn loop. In each turn, build `kept` and loop over
+    it instead of `t.get("events", [])`; don't name it `events`, which holds the
+    output:
 
     ```python
     AGENT = "my_sub_agent"  # EDIT: the sub-agent to grade
 
     def is_handoff(e):
-      parts = (e.get("content") or {}).get("parts") or [{}]
-      return (parts[0].get("function_call") or {}).get("name") == "transfer_to_agent"
+      parts = (e.get("content") or {}).get("parts") or []
+      return any((p.get("function_call") or {}).get("name") == "transfer_to_agent"
+                 for p in parts)
 
-    events = [e for e in t.get("events", [])
-              if e.get("author") in ("user", AGENT) or is_handoff(e)]
+    # In the turn loop:
+    kept = [e for e in t.get("events", [])
+            if e.get("author") in ("user", "system", AGENT) or is_handoff(e)]
+    events = []
+    for e in kept:
+      ...
     ```
 
     Tell the judge what to do when the agent wasn't called (score 1, or NA in
-    a rubric), or it may fail those cases.
+    a rubric), or it may fail those cases. Also tell it that a `system` event
+    reports an error from whichever agent ran last, and that the filter drops
+    other agents' calls: a crash right after a hand-off to another agent comes
+    from that agent, not the graded one.
 -   An intermediate step needs no parser; the next step reads its raw output as
     `{step.<step_id>.output}`.
 -   The last step's parser must return a number or
