@@ -10,6 +10,11 @@
 | Migrate custom text logs to Azure Monitor Agent | https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-custom-text-log-migration |
 | Migrate from Log Analytics agent to Azure Monitor Agent | https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-migration |
 | Migrate Application Insights smart detection to alerts | https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-smart-detections-migration |
+| Check Azure Monitor pipeline platform and region support | https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/pipeline-support |
+| Manage Azure Monitor pipeline extension versions and upgrades | https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/pipeline-versions-upgrades |
+| Deploy Azure Monitor health models via ARM templates | https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/quickstart-arm-template |
+| Deploy Azure Monitor health models using Terraform AzAPI | https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/quickstart-terraform |
+| Deploy Azure Monitor health models with Bicep | https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/tutorial-bicep |
 | Configure cross-region replication for Log Analytics | https://learn.microsoft.com/en-us/azure/azure-monitor/logs/workspace-replication |
 | Enable .NET Profiler for apps on Azure App Service | https://learn.microsoft.com/en-us/azure/azure-monitor/profiler/profiler |
 | Enable OpenTelemetry Profiler for .NET on Linux App Service | https://learn.microsoft.com/en-us/azure/azure-monitor/profiler/profiler-aspnetcore-linux |

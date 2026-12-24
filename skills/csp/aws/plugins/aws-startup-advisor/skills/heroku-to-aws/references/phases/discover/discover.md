@@ -69,6 +69,14 @@ files, output this block once. Skip it when resuming:
 > scan Terraform plus `Procfile`/`app.json` already in your workspace, or use a
 > billing export. When live and workspace sources are combined, I can catch
 > resources outside Terraform and report drift.
+>
+> **Here's how the migration works.** Six phases: discover, confirm assumptions,
+> design the AWS architecture, price it, optionally generate artifacts, and
+> collect feedback. Your part is small: you will typically confirm one summary
+> sheet and answer a handful of questions. At the end you get a migrate-or-stay
+> recommendation with costs, Terraform for in-scope workloads when you choose
+> generation, and step-by-step migration scripts. You can stop at any point;
+> progress is saved and I will resume where you left off.
 
 Do not block on this orientation. Continue directly into the existing source scan
 and consent gate in the same turn.
@@ -132,7 +140,7 @@ never silently resolved — see `discover-assemble.md` § Merge & Drift Rules.
 
 Run this in the main window after the inventory exists and before the completion message. `<SKILL_BASE>` is the directory containing this skill's `SKILL.md`, as the harness reports it. The scan lives in the sibling skill at `<SKILL_BASE>/../bedrock-migration-assessment/`.
 
-First delete any `ai-workload-profile.json` and `ai-track.json` that an earlier Discover run left in `$MIGRATION_DIR`. This section rewrites both from the current scan, so a re-run that finds no AI leaves neither file.
+First delete any `ai-workload-profile.json` and `ai-track.json` that an earlier Discover run left in `$MIGRATION_DIR`. This section rewrites the profile from the current scan and no longer writes `ai-track.json`, so a re-run that finds no AI leaves neither file.
 
 Skip the rest of this section, with the stated message, in either case:
 
@@ -149,19 +157,8 @@ Skip the rest of this section, with the stated message, in either case:
    ```
 
    A non-zero exit deletes the file. Tell the user the AI scan did not produce a valid profile, and continue the infrastructure migration.
-4. On success, write `$MIGRATION_DIR/ai-track.json`:
 
-   ```json
-   {
-     "status": "deferred_shared_ai_engine",
-     "profile_path": "ai-workload-profile.json",
-     "profile_digest": "sha256:<hex digest of the profile bytes>",
-     "reason": "provider-neutral AI Design, Estimate, and Generate stay in bedrock-migration-assessment",
-     "resume_from": "ai-workload-profile.json"
-   }
-   ```
-
-   Do not put this object in `.phase-status.json`. Do not pick a Bedrock model or write AI Terraform.
+   Do not pick a Bedrock model or write AI Terraform. Clarify hands the profile to bedrock-migration-assessment (`references/shared/ai-handoff.md`).
 
 ## Handoff
 
@@ -189,8 +186,9 @@ Then build the user-facing completion message from the inventory contents:
 - If Terraform secondary: "Supplemented with Terraform-sourced resources (N conflicts resolved)."
 - If Pipeline detected: "Detected N pipeline(s) (detect-only)."
 - If Cedar/Fir mixed: "Generation detection: N Cedar, M Fir, P unknown."
+- Always follow `references/vendored/migration/aws-sign-in-nudge.md` and add what it says to show to this message. It is a note: it never blocks Discover.
 
-Format: "Discover phase complete. [artifact summaries] When `ai-workload-profile.json` exists, say that AI calls were found and that Bedrock model design runs next, then follow the AI handoff in `SKILL.md` before Clarify. Otherwise the next required step is Phase 2 — Clarify. Load `references/phases/clarify/clarify.md` now. Do not load Design, Estimate, or Generate until Clarify completes and `.phase-status.json` marks `phases.clarify` as `completed`."
+Format: "Discover phase complete. [artifact summaries] When `ai-workload-profile.json` exists, say that AI calls were found and that their Bedrock design runs during Clarify, Design, Estimate, and Generate, after the infrastructure questions. The next required step is Phase 2 — Clarify. Load `references/phases/clarify/clarify.md` now. Do not load Design, Estimate, or Generate until Clarify completes and `.phase-status.json` marks `phases.clarify` as `completed`."
 
 ---
 

@@ -1,7 +1,8 @@
 ---
 name: google-cloud-filestore-log-troubleshooting
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
+  publisher: google
   category: Storage
 description: >-
   Diagnoses and resolves Filestore client mount failures on Google Cloud,
@@ -15,7 +16,6 @@ description: >-
   don't use for Filestore capacity scaling or backup and export-policy auditing.
 ---
 
-<!-- disableFinding(LINE_OVER_80) -->
 
 # Filestore Log-Based Troubleshooting
 

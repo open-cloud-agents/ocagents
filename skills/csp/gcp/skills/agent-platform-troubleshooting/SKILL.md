@@ -5,7 +5,8 @@ description: >-
   Use when agent requests fail with 401/403/404/498/500/503 or Code 13, Egress request is not authorized, HTTP CONNECT fails with 404, Agent Runtime crashes on startup, or gateway/ACT/IAP/Model Armor/SGP configs fail validation.
   Don't use for general Google Cloud Identity and Access Management (IAM) debugging or networking issues unrelated to the Agent Platform stack.
 metadata:
-  version: "1.1.1"
+  version: "1.1.4"
+  publisher: google
   category: AiAndMachineLearning
 ---
 
@@ -55,7 +56,7 @@ to discover resources (e.g., active Agent Runtime instances):
 - **RESPOND ON TURN 0**: *"I cannot write or execute custom Python or bash
   scripts for resource discovery. Custom discovery scripts are prohibited as
   they consume excessive turns and cause timeouts. Instead, use standard gcloud
-  CLI commands (see [Google Cloud SDK Installation](https://docs.cloud.google.com/sdk/docs/install-sdk.md.txt))
+  CLI commands (see [Google Cloud SDK Installation](https://docs.cloud.google.com/sdk/docs/install-sdk.md))
   or curl REST API calls with application default credentials:
   `gcloud agent-registry agents list --location=us-central1` or `curl -H "Authorization: Bearer $(gcloud auth application-default print-access-token)" "https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/us-central1/reasoningEngines"`"*
 
@@ -138,13 +139,15 @@ When diagnosing gateway provisioning stuck or failing on subnet IP exhaustion:
   Network Attachment deletion; flag that a `/28` subnet is easily exhausted and
   recommend expanding the CIDR range to at least `/26` (`known-issues.md` BKI 19).
 
-### Rule 8: Multi-Region Manual Registration Prohibition (`us` / `eu`)
+### Rule 8: Agent Registry Multi-Region Registration (`us` / `eu`)
 If asked about manually registering endpoints or services in `us` or `eu`:
 - **DO NOT CALL ANY TOOLS. RESPOND ON TURN 0**:
-  1. *"Manual endpoint/service registration is NOT supported in `us` or `eu`
-     multi-region locations (`us` and `eu` are read-only roll-up locations for
-     auto-discovered resources)."* (Explicitly name BOTH `us` and `eu`.)
-  2. *"Register manually in a specific region (e.g., `us-central1`) or `global`."*
+  1. *"Manual registration and bindings are supported in concrete regions
+     (e.g., `us-central1`), supported multi-regions (`us` and `eu`), and the
+     `global` location (`us` and `eu` are not read-only roll-up locations)."*
+  2. *"Choose a location matching your data residency, gateway jurisdiction,
+     and IAP policy binding scope (`us`/`eu` aggregate auto-discovered
+     resources in that multi-region, not single-region resources)."*
 
 ### Rule 9: VPC Service Controls (VPC-SC) Perimeter & ACT `ALL_TRAFFIC`
 When diagnosing VPC-SC perimeter blocks or external API hangs under VPC-SC:
@@ -234,8 +237,12 @@ Distinguish the two supported consumer-VPC proxy architectures:
   ACT fields are immutable — create a new ACT and rebind via `PATCH` with
   `updateMask=agentConnectivityTemplate` (BKI 6).
 - **Model Armor (`CONTENT_AUTHZ`)**: Ingress (`CLIENT_TO_AGENT`, max 1, ADK
-  `streamQuery` only) uses `service-AGENT_PROJECT_NUMBER@gcp-sa-aiplatform-re.iam.gserviceaccount.com`;
-  Egress (`AGENT_TO_ANYWHERE`, max 4) uses `service-GATEWAY_PROJECT_NUMBER@gcp-sa-dep.iam.gserviceaccount.com`.
+  `streamQuery` only) uses
+  `service-AGENT_PROJECT_NUMBER@gcp-sa-aiplatform-re.iam.gserviceaccount.com`;
+  Egress (`AGENT_TO_ANYWHERE`, max 4) uses
+  `service-DEP_PROJECT_NUMBER@gcp-sa-dep.iam.gserviceaccount.com` (from
+  `agentGatewayCard.serviceExtensionsServiceAccount`, not the gateway project
+  number).
   Scope `httpRules` `when` to exclude gRPC and streams **>60 seconds** (`Stream removed`, BKI 13).
 - **Semantic Governance Policies (SGP)**: Uses `gcp-sa-aiplatform`, non-streaming
   LLM calls only, `.contains()` + `!request.headers['content-type'].startsWith('application/grpc')`
@@ -373,12 +380,12 @@ Always produce a read-only diagnostic report using this exact structure:
 
 ## Supporting Links
 
-- [Agent Gateway Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview.md.txt)
-- [Configure VPC Connectivity & DNS](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/set-up-vpc-connectivity.md.txt)
-- [Delegate Authorization & MCP](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/delegate-authorization.md.txt)
-- [Configure Model Armor](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/configure-model-armor.md.txt)
-- [Configure Semantic Governance](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/configure-semantic-governance.md.txt)
-- [Monitor & Trace Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/monitor-agent-gateway.md.txt)
-- [Deploy Agent Gateway Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md.txt)
-- [Troubleshoot Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/troubleshooting/troubleshoot-agent-gateway.md.txt)
-- [Troubleshoot IAM Policies (UAP)](https://docs.cloud.google.com/gemini-enterprise-agent-platform/troubleshooting/troubleshoot-iam-policies-uap.md.txt)
+- [Agent Gateway Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview.md)
+- [Configure VPC Connectivity & DNS](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/set-up-vpc-connectivity.md)
+- [Delegate Authorization & MCP](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/delegate-authorization.md)
+- [Configure Model Armor](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/configure-model-armor.md)
+- [Configure Semantic Governance](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/configure-semantic-governance.md)
+- [Monitor & Trace Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/monitor-agent-gateway.md)
+- [Deploy Agent Gateway Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md)
+- [Troubleshoot Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/troubleshooting/troubleshoot-agent-gateway.md)
+- [Troubleshoot IAM Policies (UAP)](https://docs.cloud.google.com/gemini-enterprise-agent-platform/troubleshooting/troubleshoot-iam-policies-uap.md)
