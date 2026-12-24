@@ -42,17 +42,20 @@ class TestPreflightChannelsAndPackaging(unittest.TestCase):
         self.assertIn("checkov==", content)
 
     def test_requirements_scanners_file_sync(self) -> None:
-        """Verifies packaging/requirements-scanners.txt exists, is pinned, and documents update protocol."""
+        """Verifies packaging/requirements-scanners.txt exists, is pinned, and stays in sync with pyproject.toml."""
         req_path = self.repo_root / "packaging" / "requirements-scanners.txt"
+        pyproject_path = self.repo_root / "pyproject.toml"
         self.assertTrue(req_path.exists(), "packaging/requirements-scanners.txt must exist")
+        self.assertTrue(pyproject_path.exists(), "pyproject.toml must exist")
 
         lines = [line.strip() for line in req_path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
         pins = {line.split("==")[0]: line.split("==")[1] for line in lines if "==" in line}
 
+        pyproject_content = pyproject_path.read_text(encoding="utf-8")
         self.assertIn("ruff", pins)
         self.assertIn("checkov", pins)
-        self.assertEqual(pins["ruff"], "0.17.6")
-        self.assertEqual(pins["checkov"], "3.4.6")
+        self.assertIn(f'"ruff=={pins["ruff"]}"', pyproject_content)
+        self.assertIn(f'"checkov=={pins["checkov"]}"', pyproject_content)
 
     def test_homebrew_formula_dependencies(self) -> None:
         """Verifies Homebrew formula declares linters as :recommended dependencies."""
