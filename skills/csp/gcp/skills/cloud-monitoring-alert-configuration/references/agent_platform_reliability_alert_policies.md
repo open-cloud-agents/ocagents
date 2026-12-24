@@ -357,7 +357,9 @@ resource "google_monitoring_alert_policy" "error_rate_fast_burn" {
   conditions {
     display_name = "Error Rate Fast Burn (1h/5m)"
     condition_prometheus_query_language {
-      query    = {error_rate_fast_slo_telemetry_query}
+      query    = <<-EOT
+        {error_rate_fast_slo_telemetry_query}
+      EOT
       duration = "300s" # 5m buffer
     }
   }
@@ -641,8 +643,9 @@ Where:
             filter out transient cold start or deployment spikes.
         *   For long-lookback alerts querying data longer than 25 hours (such as
             `1w Z-Score Baseline`, `Seasonal Decomposition (average 1w and 1d)`,
-            and Slow Burn SLO), duration and retest windows are disabled by the
-            platform. Do **not set a duration** (omit it entirely).
+            and Slow Burn SLO), non-zero duration/retest windows are rejected by
+            the platform (`INVALID_ARGUMENT`). **Omit `duration`** (recommended;
+            `duration = "0s"` is also accepted).
 *   **Explain the Dynamic Baseline Adaptation Blind Spot**: Explain to users
     that dynamic statistical Z-score thresholds compare current rates to a
     moving statistical baseline. If a system degrades slowly over days, the

@@ -3,7 +3,8 @@ name: secops-hunt
 metadata:
   category: Security
   author: Google LLC
-  version: "1.2.1"
+  version: "1.2.2"
+  publisher: google
   status: published
 description: >-
   Expert guidance for proactive threat hunting in Google SecOps. Use when
@@ -264,7 +265,6 @@ When concluding a threat hunt:
 
 ---
 
-<!-- disableFinding(LINE_OVER_80) -->
 
 ## Threat Hunting & Advisory UDM Reference Modules
 

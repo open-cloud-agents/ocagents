@@ -304,16 +304,23 @@ def test_both_scripts_read_the_same_thresholds_file():
     assert "_why" in THRESHOLDS["burstable_caution"]
 # --------------------------------------------------------------------------- phase-file contracts
 def test_graviton_md_scopes_never_counted_to_the_uplift_and_counts_measured_right_sizing():
-    text = (REFS / "shared" / "graviton.md").read_text()
-    table = text[text.index("## Savings model") : text.index("## Compatibility tiers")]
+    # The cloud-agnostic savings table lives in the vendored canonical core; the GCP layer
+    # adds the measured right-sizing mechanism and the GCP instance mapping on top of it.
+    core = (REFS / "vendored" / "design" / "graviton-core.md").read_text()
+    layer = (REFS / "shared" / "graviton.md").read_text()
+    assert "references/vendored/design/graviton-core.md" in layer
+    table = core[core.index("## Savings model") : core.index("## Compatibility tiers")]
     rows = [line for line in table.splitlines() if line.startswith("| **")]
-    assert len(rows) == 3
+    assert len(rows) == 2
     uplift = next(r for r in rows if "Performance uplift" in r)
-    measured = next(r for r in rows if "Measured right-sizing" in r)
     assert "**No**" in uplift and "the uplift is never counted" in uplift
-    assert "**Yes**" in measured and "sized_from.like_for_like" in measured and "Part 2D" in measured
     assert "this is the only savings counted" not in table
-    assert "c7g.4xlarge" in text and "n2-standard-16" in text and "like-for-like anchor" in text
+    measured_section = layer[layer.index("## Measured right-sizing") : layer.index("## Design behavior per tier")]
+    measured_rows = [line for line in measured_section.splitlines() if line.startswith("| **")]
+    assert len(measured_rows) == 1
+    measured = measured_rows[0]
+    assert "**Yes**" in measured and "sized_from.like_for_like" in measured and "Part 2D" in measured
+    assert "c7g.4xlarge" in layer and "n2-standard-16" in layer and "like-for-like anchor" in layer
 def test_compute_md_measured_sizing_section_names_script_catalog_and_rule():
     text = (REFS / "design-refs" / "compute.md").read_text()
     section = text[text.index("## Measured sizing") : text.index("## 6-Criteria Rubric")]
@@ -362,7 +369,7 @@ def test_clarify_assemble_carries_the_sheet_row_the_q_e2_impact_row_and_exemptio
     assert '`declared_reason: "user_exempt"`' in q_e0
     q_e2 = text[text.index("### Q-E2") : text.index("## Gate 2")]
     assert "Recommendation Impact" in q_e2 and veto in q_e2 and "Changes nothing when no utilization data" in q_e2
-    sheet = text[text.index("**Assumed (documented defaults") : text.index("Q27 (AWS Activate credits)")]
+    sheet = text[text.index("**Assumed (documented defaults") : text.index("AI rows and AWS Activate credits")]
     assert "| Right-sizing appetite | Balanced |" in sheet
     assert "| Q-E0 — Right-sizing appetite | B (balanced)" in text
 def test_shared_cost_appetite_file_is_untouched_and_preferences_schema_carries_the_new_fields():

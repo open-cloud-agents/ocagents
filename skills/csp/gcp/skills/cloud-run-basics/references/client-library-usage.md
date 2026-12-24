@@ -3,10 +3,28 @@
 Google Cloud client libraries provide an idiomatic way to manage Cloud Run
 resources programmatically.
 
+## Table of Contents
+
+-   [Getting Started](#getting-started) (L15)
+-   [Python](#python) (L29)
+-   [Java](#java) (L50)
+-   [Node.js (TypeScript)](#nodejs-typescript) (L90)
+-   [Go](#go) (L110)
+-   [Source Code Samples](#source-code-samples) (L164)
+
 ## Getting Started
 
-Ensure you have the Google Cloud SDK installed and authenticated.
-[Install Google Cloud SDK](https://cloud.google.com/sdk/docs/install)
+Install the [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk.md), then
+authenticate both the CLI and Application Default Credentials (ADC) for local
+development:
+
+```bash
+gcloud auth login
+gcloud auth application-default login
+```
+
+On Cloud Run, client libraries authenticate automatically via the attached
+service account (no key file needed).
 
 ### Python
 
@@ -22,12 +40,12 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   from google.cloud import run_v2
   client = run_v2.ServicesClient()
   request = run_v2.ListServicesRequest(
-    parent="projects/my-project/locations/us-central1"
+    parent="projects/my-project/locations/europe-west1"
   )
   page_result = client.list_services(request=request)
   ```
 
-- [Python Reference](https://docs.cloud.google.com/python/docs/reference/run/latest.md.txt)
+- [Python Reference](https://docs.cloud.google.com/python/docs/reference/run/latest.md)
 
 ### Java
 
@@ -35,20 +53,23 @@ Ensure you have the Google Cloud SDK installed and authenticated.
 
   ```xml
   <dependencyManagement>
-  <dependencies>
-   <dependency>
-      <groupId>com.google.cloud</groupId>
-      <artifactId>libraries-bom</artifactId>
-      <version>26.79.0</version>
-      <type>pom</type>
-      <scope>import</scope>
-   </dependency>
-  </dependencies>
+    <dependencies>
+      <dependency>
+        <groupId>com.google.cloud</groupId>
+        <artifactId>libraries-bom</artifactId>
+        <version>26.93.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
   </dependencyManagement>
-  <dependency>
-    <groupId>com.google.cloud</groupId>
-    <artifactId>google-cloud-run</artifactId>
-  </dependency>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.google.cloud</groupId>
+      <artifactId>google-cloud-run</artifactId>
+    </dependency>
+  </dependencies>
   ```
 
 - **Usage Example:**
@@ -56,7 +77,7 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   ```java
   try (ServicesClient servicesClient = ServicesClient.create()) {
     ListServicesRequest request = ListServicesRequest.newBuilder()
-        .setParent(LocationName.of("my-project", "us-central1").toString())
+        .setParent(LocationName.of("my-project", "europe-west1").toString())
         .build();
     for (Service element : servicesClient.listServices(request).iterateAll()) {
       System.out.println(element.getName());
@@ -64,7 +85,7 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   }
   ```
 
-- [Java Reference](https://docs.cloud.google.com/java/docs/reference/google-cloud-run/latest/overview.md.txt)
+- [Java Reference](https://docs.cloud.google.com/java/docs/reference/google-cloud-run/latest/overview.md)
 
 ### Node.js (TypeScript)
 
@@ -80,11 +101,11 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   import {ServicesClient} from '@google-cloud/run';
   const client = new ServicesClient();
   const [services] = await client.listServices({
-    parent: 'projects/my-project/locations/us-central1',
+    parent: 'projects/my-project/locations/europe-west1',
   });
   ```
 
-- [Node.js Reference](https://googleapis.dev/nodejs/run/latest/index.html)
+- [Node.js Reference](https://docs.cloud.google.com/nodejs/docs/reference/run/latest.md)
 
 ### Go
 
@@ -119,7 +140,7 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   	defer client.Close()
 
   	req := &runpb.ListServicesRequest{
-  		Parent: "projects/my-project/locations/us-central1", // Remember to replace my-project
+  		Parent: "projects/my-project/locations/europe-west1", // Remember to replace my-project
   	}
   	it := client.ListServices(ctx, req)
 
@@ -138,9 +159,9 @@ Ensure you have the Google Cloud SDK installed and authenticated.
   }
   ```
 
-- [Go Reference](https://docs.cloud.google.com/go/docs/reference/cloud.google.com/go/run/latest)
+- [Go Reference](https://docs.cloud.google.com/go/docs/reference/cloud.google.com/go/run/latest/apiv2.md)
 
 ## Source Code Samples
 
 For more examples across languages, visit the
-[Cloud Run Code Samples](https://cloud.google.com/run/docs/samples).
+[Cloud Run Code Samples](https://docs.cloud.google.com/run/docs/samples.md).
