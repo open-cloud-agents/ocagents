@@ -49,7 +49,7 @@ dependencies = [
 [project.optional-dependencies]
 preflight = [
     "ruff==0.17.8",
-    "checkov==3.4.15",
+    "checkov==3.4.18",
 ]
 
 [project.urls]
