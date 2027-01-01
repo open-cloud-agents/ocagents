@@ -114,7 +114,18 @@
           "cache_read": 0.11
         }
       },
-      "note": "Priced independently of Sonnet 5 (cache read differs). Only the Global and US Geo rows are published; other Geo prefixes are unverified."
+      "region_rates": {
+        "eu-west-2": {
+          "source": "AWS Price List API, service `AmazonBedrockFoundationModels`, region eu-west-2, usage types `EUW2-MP:EUW2_{input,output,cache_read}_tokens_standard-Units` for Claude Sonnet 5.5 (publication 2026-12-22)",
+          "verified_at": "2026-12-29",
+          "bare": {
+            "input": 2.2,
+            "output": 11.0,
+            "cache_read": 0.11
+          }
+        }
+      },
+      "note": "Priced independently of Sonnet 5 (cache read differs). Only the Global and US Geo rows are published; other Geo prefixes are unverified. The bare id is also the runtime in-Region id in eu-west-2 (model card re-read 2026-12-29), billed at the non-Global Standard rate 2.20/11.00/0.11 there per the eu-west-2 price list; that Region's rate carries its own region_rates source."
     },
     "anthropic.claude-sonnet-4-6": {
       "display_name": "Claude Sonnet 4.6",
@@ -429,6 +440,49 @@
         }
       },
       "note": "Above 272,000 input tokens the full request is repriced at the long-context rates. Context window 1,050,000 tokens."
+    },
+    "openai.gpt-6.3-astra": {
+      "display_name": "GPT-6.3 Astra",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html",
+      "verified_at": "2026-12-18",
+      "rates": {
+        "bare": {
+          "input": 8.8,
+          "output": 44.0,
+          "cache_read": 0.44
+        },
+        "global": {
+          "input": 8.0,
+          "output": 40.0,
+          "cache_read": 0.4
+        },
+        "us": {
+          "input": 8.8,
+          "output": 44.0,
+          "cache_read": 0.44
+        }
+      },
+      "long_context": {
+        "threshold_tokens": 272000,
+        "rates": {
+          "bare": {
+            "input": 17.6,
+            "output": 66.0,
+            "cache_read": 0.88
+          },
+          "global": {
+            "input": 16.0,
+            "output": 60.0,
+            "cache_read": 0.8
+          },
+          "us": {
+            "input": 17.6,
+            "output": 66.0,
+            "cache_read": 0.88
+          }
+        }
+      },
+      "note": "bare is the bedrock-mantle In-Region rate (us-east-1). Above 272,000 input tokens the long-context rates apply to the whole request. Standard tier only."
     }
   },
   "service_rates": {

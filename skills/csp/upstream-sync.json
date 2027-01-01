@@ -35,9 +35,9 @@
         "plugins/aws-agents/skills/agents-pay/requirements.txt",
         "skills/specialized-skills/serverless-skills/processing-s3-uploads-with-step-functions/scripts/requirements.txt"
       ],
-      "last_synced_commit": "c24fa08419fe237fa69e73b6341c8d69d672c2e7",
-      "last_synced_date": "2026-12-24T07:46:00Z",
-      "commit_message": "feat(aws-sdk-usage): replace per-language SDK skills with aws-sdk-usage (#1029)"
+      "last_synced_commit": "830fd2e8712736686d181858a2ce7d18a354311e",
+      "last_synced_date": "2026-12-31T17:31:23Z",
+      "commit_message": "fix(timestream-influxdb): correct tag syntax, CloudWatch namespace, and backup guidance (#1041)"
     },
     "azure": {
       "name": "Microsoft Azure",
@@ -83,9 +83,9 @@
         "skills/agent-platform-tuning/references/requirements.txt",
         "skills/cloud-trace-querying/scripts/requirements.txt"
       ],
-      "last_synced_commit": "1b23be6297ecd234c1c6844b7222c5c2239a0c98",
-      "last_synced_date": "2026-12-23T16:03:30Z",
-      "commit_message": "Fix three contradictions across the Cloud Monitoring and alerting skills:"
+      "last_synced_commit": "6b178b3d204f26def0ba36df99090e288b3ed469",
+      "last_synced_date": "2026-12-31T00:07:34Z",
+      "commit_message": "Add agent-platform-semantic-governance agent skill."
     }
   }
 }
